@@ -4,14 +4,14 @@ model + effort each provider qualifies with.
 
 Usage: cursorbench.py [cli=model:effort ...]    e.g. claude=claude-opus-5-5:high
 
-Reads the Artificial Analysis rows AI Model Compare publishes
-(https://jeinn-co.github.io/ai-model-compare/data/aa.json; one GET, no credentials). That
+Reads the Artificial Analysis Coding (Engineering Index) rows AI Model Compare publishes
+(https://jeinn-co.github.io/ai-model-compare/data/aacoding.json; one GET, no credentials). That
 site reads Artificial Analysis every six hours, so the scraping lives in one place.
 (The file keeps its old name: run.py, the report and the tests call it by it.)
 
 Each CLI's model id is mapped to AA's model name by rule (NAME below) and its effort to
 AA's effort label (EFFORT). A model AA does not list prints `not listed` -- never a
-neighbouring row. Each `bench` line gives the AA Intelligence Index and AA's other
+neighbouring row. Each `bench` line gives the AA Engineering Index and AA's other
 model-page figures (cost per index task, median output speed, index verbosity, time to
 first answer token).
 
@@ -38,11 +38,11 @@ from guidance_data import GEMINI_MODELS, EXCLUDED_GEMINI_PICKS
 
 portable.stdout_utf8()
 
-AA_URL = "https://jeinn-co.github.io/ai-model-compare/data/aa.json"
+AA_URL = "https://jeinn-co.github.io/ai-model-compare/data/aacoding.json"
 EFFORT = {"minimal": "Minimal", "low": "Low", "medium": "Medium", "high": "High",
           "xhigh": "Extra High", "max": "Max"}
 SUFFIX = {label: key for key, label in EFFORT.items()}
-TARGET = 50.0  # AA Intelligence Index points to reach whenever the provider can
+TARGET = 50.0  # AA Engineering Index points to reach whenever the provider can
 # Model names each CLI can run.
 FAMILY = {"claude": r"(Opus|Sonnet|Fable|Haiku) ", "codex": r"GPT-", "grok": r"Grok ",
           "muse": r"Muse ", "agy": r"Gemini "}
