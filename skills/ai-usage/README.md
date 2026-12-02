@@ -237,10 +237,7 @@ Read top to bottom:
    s-agent uses (`My usage` `daily` and the `S-Agent configuration` JSON), so the report
    and s-agent dispatch show the same values; no model or effort is hard-coded here.
    Report generation does not change CLI settings or fetch/sync Notion.
-   The current Antigravity table (rechecked 2026-11-20) excludes Free and Plus from every Gemini 4 model.
-   Neon and Argon support Pro (†), Ultra or Enterprise; Hydrogen supports Pro (\*\*), Ultra or Enterprise; Carbon requires Ultra or Enterprise.
-   † includes paid Pro or trials with eligible premium devices; \*\* is paid Pro only, not trials.
-   Paid Gemini API access is separate. The report does not verify account access.
+   Check [Antigravity's model availability table](https://antigravity.google/docs/models) for current plan eligibility. Paid Gemini API access is separate; the report does not verify account access.
 5. **Score 55+ (Artificial Analysis)** — a third-party benchmark for reference, not official
    guidance. One row per CLI. *Now* is the model + effort you
    ran last; *Score 55+* is the model + effort the pick rule chooses among scores of 55 or more. Each side shows its AA
