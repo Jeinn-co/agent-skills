@@ -74,8 +74,7 @@ def summary(lines, prompt=True):
 def logo(cli):
     if cli not in LOGOS:
         return ""
-    color, path = LOGOS[cli]
-    view_box = "0 0 180 180" if cli == "agy" else "0 0 24 24"
+    color, path, view_box = LOGOS[cli]
     return ('<svg class="logo" viewBox="%s" aria-hidden="true"><path fill="%s" '
             'fill-rule="evenodd" clip-rule="evenodd" d="%s"/></svg>' % (view_box, color, path))
 

@@ -78,7 +78,7 @@ Rules:
 - Show `?` for an unknown time; do not guess.
 - Grok's release time always gets `≤` and the footnote.
 - Show Muse's release time as `?`. For Antigravity, label a known `released` timestamp `GitHub release`; otherwise show `released ?`.
-- Label the `agy` row `Antigravity` (it is the Gemini CLI) and print its update command
+- Label the `agy` row `Antigravity` and print its update command
   exactly as `update_cmd` gives it — a full path, never a bare `agy update`.
 - Keep icons to a minimum: no emoji or status marks. Status reads `up to date · channel <channel>`, ``**update** → `<update_cmd>` ``, `check failed (...)` or `not installed`. Update rows end with the update command in inline code.
 - `ahead of channel` means the installed build is newer than the channel tag — show it

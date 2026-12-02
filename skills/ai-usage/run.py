@@ -38,8 +38,6 @@ PROBES = (("CLAUDE", CLAUDE_SCRIPT, "claude"),
           ("MUSE", "muse_usage.py", "muse"),
           ("GEMINI", "agy_usage.py", "agy"))
 
-NAMES = {"claude": "Claude", "codex": "ChatGPT", "grok": "Grok", "muse": "Muse",
-         "agy": "Gemini"}
 IDS = [cli for _, _, cli in PROBES]
 CONFIG = portable.config_path()
 
