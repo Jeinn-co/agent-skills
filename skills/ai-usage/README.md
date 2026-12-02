@@ -241,11 +241,11 @@ Read top to bottom:
    Neon and Argon support Pro (†), Ultra or Enterprise; Hydrogen supports Pro (\*\*), Ultra or Enterprise; Carbon requires Ultra or Enterprise.
    † includes paid Pro or trials with eligible premium devices; \*\* is paid Pro only, not trials.
    Paid Gemini API access is separate. The report does not verify account access.
-5. **Score 50+ (Artificial Analysis)** — a third-party benchmark for reference, not official
+5. **Score 55+ (Artificial Analysis)** — a third-party benchmark for reference, not official
    guidance. One row per CLI. *Now* is the model + effort you
-   ran last; *Score 50+* is the model + effort the pick rule chooses among scores of 50 or more. Each side shows its AA
+   ran last; *Score 55+* is the model + effort the pick rule chooses among scores of 55 or more. Each side shows its AA
    Intelligence Index, `$` (AA's cost per index task at API prices) and CP (index ÷ `$`).
-   `*` marks a provider with nothing at 50, so its highest score is shown.
+   `*` marks a provider with nothing at 55, so its highest score is shown.
 6. **Model selection guide** — a link to [AI Model Compare](https://jeinn-co.github.io/ai-model-compare/).
 
 In chat the agent shows only the recommendation — **→** which tool to use right now (the
@@ -301,15 +301,15 @@ of that CLI's newest local session, read from the session files the CLI already
 writes (`session_info.py`; no network, nothing launched). It reflects the last turn
 that was sent, so a model switched since then appears after the next message.
 
-**Score 50+ (Artificial Analysis).** Below the providers, one table row per CLI you use:
+**Score 55+ (Artificial Analysis).** Below the providers, one table row per CLI you use:
 the [Artificial Analysis](https://artificialanalysis.ai) Intelligence Index, cost per
 index task, speed, verbosity and latency (the five figures on AA's model page) of the
 exact model + effort that CLI ran last, plus CP (index ÷ cost per task, points per dollar
-at API prices — higher is better). One score-50+ pick per provider: across every model and
-eligible effort AA lists for that provider, the best CP at an index of 50 or more
+at API prices — higher is better). One score-55+ pick per provider: across every model and
+eligible effort AA lists for that provider, the best CP at an index of 55 or more
 (Claude picks never use Fable, whatever its score, while retaining
 their current-model measurements); when nothing from
-that provider reaches 50, its highest score. Models that are not publicly available
+that provider reaches 55, its highest score. Models that are not publicly available
 (`UNAVAILABLE` in `cursorbench.py`, currently empty) are never picked. A model
 AA does not list shows `not listed`, never a neighbouring row. CursorBench is no longer
 used: Cursor runs it and its own Composer is on it.

@@ -189,9 +189,9 @@ Muse 時也不花那一次探測呼叫 —— 並列在 `Not checked (setup): �
    報表與 s-agent 派工顯示的值一致；這裡不寫死任何模型或 effort。產生報表不會修改 CLI 設定或讀取、同步 Notion。
    2026-11-20 重新核對 Antigravity 官方表：Gemini 4 全系列都不含 Free 與 Plus。Neon、Argon 為 Pro（†）、Ultra、Enterprise；Hydrogen 為 Pro（\*\*）、Ultra、Enterprise；Carbon 限 Ultra 或 Enterprise。† 指付費 Pro 或符合資格裝置的試用方案；\*\* 只限付費 Pro，試用不含。
    API 使用資格另計，付費 Gemini API 也是另一個管道；報表不會驗證帳號使用資格。
-5. **分數 50 以上（Artificial Analysis）** —— 第三方 benchmark，僅供參考，不是官方建議。每個 CLI 一列。「目前」是你最後用的 model + effort；
-   「分數 50 以上」是挑選規則在 50 分以上的選項中選出的 model + effort。兩邊各有 AA 智力指數、`$`（AA 每題成本，依 API
-   價格）與 CP（指數 ÷ `$`）。`*` 表示這家沒有任何一檔到 50，改列它的最高分。
+5. **分數 55 以上（Artificial Analysis）** —— 第三方 benchmark，僅供參考，不是官方建議。每個 CLI 一列。「目前」是你最後用的 model + effort；
+   「分數 55 以上」是挑選規則在 55 分以上的選項中選出的 model + effort。兩邊各有 AA 智力指數、`$`（AA 每題成本，依 API
+   價格）與 CP（指數 ÷ `$`）。`*` 表示這家沒有任何一檔到 55，改列它的最高分。
 6. **選型參考** —— 連到 [AI Model Compare](https://jeinn-co.github.io/ai-model-compare/)。
 
 對話框裡只顯示推薦 —— **→** 現在該用哪一個（看最緊的視窗誰剩最多額度，免費或沒有方案名稱（如 Gemini 的 `?`）不算，差距 10 點內才比跑分）、附一句理由；週視窗超過 80% 時前面多一行
@@ -233,12 +233,12 @@ CLI 沒安裝的 provider 會回報 `not installed`，其他照跑。刻意不�
 model 與 effort，讀的是 CLI 自己寫下的 session 檔（`session_info.py`；不連網、不啟動
 任何程式）。反映的是最後送出的那一輪，所以之後才切換的 model 要等下一則訊息才會出現。
 
-**分數 50 以上（Artificial Analysis）。** 各 provider 下方有一張表，每個你在用的 CLI 一列：該 CLI
+**分數 55 以上（Artificial Analysis）。** 各 provider 下方有一張表，每個你在用的 CLI 一列：該 CLI
 最後一次用的 model + effort 在 [Artificial Analysis](https://artificialanalysis.ai) 的智力指數、
 每題成本、speed、verbosity、latency（AA 模型頁那五個量值），以及 CP（指數 ÷ 每題成本，依 API
-價格每 1 美元換到的分數，越高越划算）。每家再列一個「分數 50 以上」組合：在該家 AA 上所有模型與強度中，
-指數 ≥ 50 且符合選用規則者裡 CP 最高的一檔（Claude 的挑選一律不選 Fable，不管分數多少，
-但保留其目前模型實測數據）；整家都達不到 50 時，取該家最高分。尚未公開提供的模型（`cursorbench.py`
+價格每 1 美元換到的分數，越高越划算）。每家再列一個「分數 55 以上」組合：在該家 AA 上所有模型與強度中，
+指數 ≥ 55 且符合選用規則者裡 CP 最高的一檔（Claude 的挑選一律不選 Fable，不管分數多少，
+但保留其目前模型實測數據）；整家都達不到 55 時，取該家最高分。尚未公開提供的模型（`cursorbench.py`
 的 `UNAVAILABLE`，目前沒有）不會被選。AA 沒收錄的 model 顯示 `not listed`，絕不借用
 相鄰那列的數字。不再使用 CursorBench：它由 Cursor 自己測，自家的 Composer 也在榜上。
 `cursorbench.py`（檔名沿用）自己不爬 AA，而是讀 [AI Model Compare](https://jeinn-co.github.io/ai-model-compare/)
