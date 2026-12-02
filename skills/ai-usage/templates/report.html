@@ -87,7 +87,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:11px 14px;text-align:left;
 border-bottom:1px solid var(--line);white-space:nowrap}th{background:var(--th-bg);color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 th:first-child,td:first-child{padding-left:var(--pad)}th:last-child,td:last-child{padding-right:var(--pad)}
-th.anth,th.oai,th.gemini{box-shadow:inset 0 -2px rgb(var(--brand))}td b,#bench td:first-child{font-weight:600}
+th.anth,th.oai,th.gemini{box-shadow:inset 0 -2px rgb(var(--brand))}td b{font-weight:400}mark.daily{background:rgba(250,204,21,.45);color:inherit;border-radius:3px;padding:1px 5px}
+th[data-sort]{cursor:pointer;user-select:none}th[data-dir=asc]::after{content:" ▲"}th[data-dir=desc]::after{content:" ▼"}
 tbody tr:hover td{box-shadow:inset 0 0 0 9999px var(--row-hover)}
 tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums}.score{color:var(--muted);font-size:12.5px;margin-left:3px;font-variant-numeric:tabular-nums}
 .foot{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:76ch}.defs{white-space:pre-line}.muted{color:var(--muted)}
@@ -131,12 +132,24 @@ tr[class] td:first-child{border-left:4px solid rgb(var(--brand));padding-left:ca
 </section>
 <section class="panel"><h2>@@i18n_score_55_artificial_analysis@@</h2>
 <p class="std">@@i18n_prioritize_cp_among_qualifying_models@@</p>
-<div class="tablewrap"><table><thead><tr><th>@@i18n_provider@@</th><th>@@i18n_now@@</th><th class="num">@@i18n_now_cost@@</th>
-<th class="num">@@i18n_now_cp@@</th><th>@@i18n_score_55@@</th><th class="num">@@i18n_score_55_cost@@</th><th class="num">@@i18n_score_55_cp@@</th></tr></thead>
+<div class="tablewrap"><table><thead><tr><th>@@i18n_provider@@</th><th data-sort="score">@@i18n_now@@</th><th class="num" data-sort="n">@@i18n_now_cost@@</th>
+<th class="num" data-sort="n">@@i18n_now_cp@@</th><th data-sort="score">@@i18n_score_55@@</th><th class="num" data-sort="n">@@i18n_score_55_cost@@</th><th class="num" data-sort="n">@@i18n_score_55_cp@@</th></tr></thead>
 <tbody id="bench">@@bench@@</tbody></table></div>
 <p class="foot defs">@@i18n_benchmark_definitions@@</p>
 </section>
 @@skipped@@
 <p class="links">@@i18n_model_selection_guide@@<a href="@@compare@@" target="_blank" rel="noopener">AI Model Compare</a></p>
 </main><script>@@lang_script@@
-@@expiry_script@@</script></body></html>
+@@expiry_script@@
+// Click a sortable header: asc, desc, then back to the original vendor order. Delegated, so a refreshed tbody keeps working.
+document.querySelectorAll("th[data-sort]").forEach(th => th.onclick = () => {
+  const body = document.getElementById("bench"), col = th.cellIndex;
+  const dir = th.dataset.dir === "asc" ? "desc" : th.dataset.dir === "desc" ? "" : "asc";
+  th.parentNode.querySelectorAll("th").forEach(h => { h.dataset.dir = ""; });
+  th.dataset.dir = dir;
+  const rows = [...body.rows];
+  rows.forEach((r, i) => { r.dataset.i = r.dataset.i || i; });
+  const val = r => { const c = r.cells[col], s = th.dataset.sort === "score" ? c.querySelector(".score") : c; return parseFloat((s ? s.textContent : "").replace(/[^0-9.]/g, "")); };
+  rows.sort((a, b) => dir ? ((val(a) || 0) - (val(b) || 0)) * (dir === "asc" ? 1 : -1) : a.dataset.i - b.dataset.i);
+  rows.forEach(r => body.append(r));
+});</script></body></html>

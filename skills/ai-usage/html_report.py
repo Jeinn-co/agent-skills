@@ -434,11 +434,15 @@ def bench_rows(data, loading=False):
         bn, bs, bc, bp, baa = figure(b) if b else ("—", "", "", "", False)
         kn, ks, kc, kp, kaa = figure(k) if k else ("—", "", "", "", False)
         closest = "rule closest" in k
+        daily = {" ".join(pair).lower() for pair in DAILY_CHOICES.values()}
+
+        def name(n):  # the daily model/effort gets a highlight
+            return '<mark class="daily">%s</mark>' % esc(n) if n.lower() in daily else esc(n)
         rows.append(
             "<tr class=\"%s\"><td>%s</td><td>%s <span class=\"score\">%s</span></td><td class=\"num\">%s</td>"
             "<td class=\"num\">%s</td><td>%s <span class=\"score\">%s</span>%s</td>"
             "<td class=\"num\">%s</td><td class=\"num\">%s</td></tr>"
-            % (BRAND[cli], esc(CLI_NAMES[cli]), esc(bn), esc(bs), esc(bc), esc(bp), esc(kn), esc(ks),
+            % (BRAND[cli], esc(CLI_NAMES[cli]), name(bn), esc(bs), esc(bc), esc(bp), name(kn), esc(ks),
                " *" if closest else "", esc(kc), esc(kp)))
     return "".join(rows)
 
