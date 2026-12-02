@@ -2,7 +2,7 @@
 
 > 中文版。英文版 [README.md](README.md) 為準，本檔為對照翻譯，兩邊同步更新。
 
-一份報表看你的 Claude Code、Codex、Grok Build、Muse Code、Antigravity（Gemini）CLI 是不是最新版 —— 你目前的版本和安裝時間，
+一份報表看你的 Claude Code、Codex、Grok Build、Muse Code、Antigravity CLI 是不是最新版 —— 你目前的版本和安裝時間，
 以及最新版本和發佈時間。
 
 HTML 報表支援英文與繁體中文。點主題選單旁的地球按鈕切換語言；預設依瀏覽器語言，並記住你的選擇。
@@ -44,7 +44,7 @@ macOS 的 `/usr/bin/python3`（3.9）來自 Xcode Command Line Tools；沒裝的
 | Codex | `codex` |
 | Grok Build | `grok` |
 | Muse Code | `muse` |
-| Antigravity（Gemini） | `~/.gemini/bin/agy` |
+| Antigravity CLI | `~/.gemini/bin/agy` |
 
 **五個不必裝滿。** 沒裝的工具會印 `not installed`，其他照常執行。讀取版本不需要登入。
 
@@ -212,7 +212,7 @@ setup 先顯示目前設定，問**保留**或**修改**。選**修改**後，�
 | Codex | `codex --version` | `$CODEX_HOME/packages/standalone/releases/<本機版本>-*` | npm registry，`@openai/codex` 的 `latest` | npm 發佈時間 |
 | Grok Build | `grok update --check --json` | `~/.grok/downloads/grok-<本機版本>-*` | 同一個指令 | `timoteuszelle/x.ai-grok` 的 GitHub release（近似值） |
 | Muse Code | `muse --version` | `muse` launcher 旁邊的 `muse-bin-<本機版本>*` | `https://api.meta.ai/muse-code/channels/<channel>`（公開，就是 launcher 讀的那個檔） | 無（`?`） |
-| Antigravity（Gemini） | `~/.gemini/bin/agy --version` | `agy` 執行檔本身 | CLI 自己的 auto-updater（`antigravity-cli-auto-updater-….run.app`）上的 `Stable Version` | 同版本的官方 GitHub 發布時間，查不到時顯示 `?` |
+| Antigravity CLI | `~/.gemini/bin/agy --version` | `agy` 執行檔本身 | CLI 自己的 auto-updater（`antigravity-cli-auto-updater-….run.app`）上的 `Stable Version` | 同版本的官方 GitHub 發布時間，查不到時顯示 `?` |
 
 `settings.json` 從 `$CLAUDE_CONFIG_DIR` 讀，沒設就讀 `~/.claude`。`$CODEX_HOME` 預設是
 `~/.codex`。如果安裝時間的路徑不存在 —— 例如 npm 或 Homebrew 安裝，或是 macOS/Linux 的

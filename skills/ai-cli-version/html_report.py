@@ -16,8 +16,8 @@ I18N = ReportI18n(SKILL_DIR, "ai-cli-version-lang")
 
 NAMES = {"claude": "Claude Code", "codex": "Codex", "grok": "Grok Build", "muse": "Muse Code",
          "agy": "Antigravity"}
-# Product marks as 24x24 SVG paths, copied from AI Model Compare (src/logos.ts), which takes
-# them from LobeHub Icons (MIT). Muse uses the Meta AI mark; Grok follows the text colour.
+# Product marks from AI Model Compare (src/logos.ts).
+# Muse Code has no verified standalone mark.
 LOGOS = json.loads((SKILL_DIR / "data/logos.json").read_text(encoding="utf-8"))
 COMPARE = "https://jeinn-co.github.io/ai-model-compare/"
 
@@ -72,9 +72,12 @@ def summary(lines, prompt=True):
 
 
 def logo(cli):
+    if cli not in LOGOS:
+        return ""
     color, path = LOGOS[cli]
-    return ('<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="%s" '
-            'fill-rule="evenodd" clip-rule="evenodd" d="%s"/></svg>' % (color, path))
+    view_box = "0 0 180 180" if cli == "agy" else "0 0 24 24"
+    return ('<svg class="logo" viewBox="%s" aria-hidden="true"><path fill="%s" '
+            'fill-rule="evenodd" clip-rule="evenodd" d="%s"/></svg>' % (view_box, color, path))
 
 
 # The cells of a row that is being checked; the served page also puts it into a row whose

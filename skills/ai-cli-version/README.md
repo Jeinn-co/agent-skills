@@ -1,6 +1,6 @@
 # ai-cli-version
 
-One report for whether your Claude Code, Codex, Grok Build, Muse Code and Antigravity (Gemini) CLIs are up to date — the
+One report for whether Claude Code, Codex, Grok Build, Muse Code and Antigravity CLI are up to date — the
 version you have and when you installed it, the latest version and when it was released.
 
 The HTML report supports English and Traditional Chinese. Use the globe button beside
@@ -48,7 +48,7 @@ without it every HTTPS request fails with `CERTIFICATE_VERIFY_FAILED` and each t
 | Codex | `codex` |
 | Grok Build | `grok` |
 | Muse Code | `muse` |
-| Antigravity (Gemini) | `~/.gemini/bin/agy` |
+| Antigravity CLI | `~/.gemini/bin/agy` |
 
 **You do not need all five.** A tool that is not installed prints `not installed`; the
 others still run. Signing in is not required to read versions.
@@ -255,7 +255,7 @@ always check-only and continues to print raw report data without accepting input
 | Codex | `codex --version` | `$CODEX_HOME/packages/standalone/releases/<installed>-*` | npm registry, `@openai/codex` `latest` | npm publish time |
 | Grok Build | `grok update --check --json` | `~/.grok/downloads/grok-<installed>-*` | same call | GitHub release of `timoteuszelle/x.ai-grok` (approximate) |
 | Muse Code | `muse --version` | `muse-bin-<installed>*` next to the `muse` launcher | `https://api.meta.ai/muse-code/channels/<channel>` (public, the file the launcher reads) | not available (`?`) |
-| Antigravity (Gemini) | `~/.gemini/bin/agy --version` | the `agy` binary | `Stable Version` on the CLI's own auto-updater (`antigravity-cli-auto-updater-….run.app`) | official GitHub release for that version, or `?` |
+| Antigravity CLI | `~/.gemini/bin/agy --version` | the `agy` binary | `Stable Version` on the CLI's own auto-updater (`antigravity-cli-auto-updater-….run.app`) | official GitHub release for that version, or `?` |
 
 `settings.json` is read from `$CLAUDE_CONFIG_DIR`, else `~/.claude`. `$CODEX_HOME`
 defaults to `~/.codex`. If the installed-at path does not exist — npm or Homebrew

@@ -10,7 +10,7 @@
   "key_share_tip": "<b>Usage tip:</b> Reference files with <code>@</code>, paste only key errors, use <code>/context</code> and <code>/compact</code> on long threads, and keep model/effort steady within a task.",
   "key_share_sources": "<a href=\"https://x.com/_mohansolo/status/2127648858826223888\" target=\"_blank\" rel=\"noopener\">Dec 1 Gemini quota reset</a> · <a href=\"https://x.com/_mohansolo/status/2125641696377712968\" target=\"_blank\" rel=\"noopener\">Neon caching update</a> · <a href=\"https://github.com/google-antigravity/antigravity-cli/issues/1665\" target=\"_blank\" rel=\"noopener\">Cache miss reports (#1665)</a> · <a href=\"https://antigravity.google/docs/learn/context-and-tokens\" target=\"_blank\" rel=\"noopener\">Context guide</a>",
   "my_usage": "My usage & workflow",
-  "my_usage_choices": "Claude Code mainly {{claude}}.<br>Codex {{codex}}.<br>Gemini uses {{gemini}}.",
+  "my_usage_choices": "Claude Code mainly {{claude}}.<br>Codex {{codex}}.<br>Antigravity uses {{gemini}}.",
   "my_usage_note": "Default to a single main loop + Skills; check for blockers first if stuck, then raise effort or model.",
   "workflow_intro": "Routing (<a href=\"https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop\" target=\"_blank\" rel=\"noopener\">Anthropic guide</a>): dev and UI/UX stay in the main loop; clean subagents are for review/QA, security, or heavy read-only search.",
   "badge_main_loop": "Main loop + Skills",
@@ -46,5 +46,5 @@
   "hour_other": "{{count}} hours",
   "minute_one": "{{count}} minute",
   "minute_other": "{{count}} minutes",
-  "role_policy": "Gemini: daily {{daily}}, security {{security}}, excluded {{excluded}}."
+  "role_policy": "Antigravity: daily {{daily}}, security {{security}}, excluded {{excluded}}."
 }

@@ -20,17 +20,17 @@ I18N = ReportI18n(SKILL_DIR, "ai-usage-lang")
 import guidance_data
 from guidance_data import DAILY_CHOICES, EXCLUDED_GEMINI_PICKS, GEMINI_MODELS, ROLE_ASSIGNMENTS
 
-NAMES = {"CLAUDE": "Claude", "CHATGPT": "ChatGPT", "GROK": "Grok", "MUSE": "Muse",
-         "GEMINI": "Gemini"}
-CLI_NAMES = {"claude": "Claude", "codex": "ChatGPT", "grok": "Grok", "muse": "Muse",
-             "agy": "Gemini"}
-# Product marks as 24x24 SVG paths, copied from AI Model Compare (src/logos.ts), which takes
-# them from LobeHub Icons (MIT). Muse uses the Meta AI mark; Grok follows the text colour.
+PROVIDER_CLI = {"CLAUDE": "claude", "CHATGPT": "codex", "GROK": "grok", "MUSE": "muse",
+                "GEMINI": "agy"}
+CLI_NAMES = {"claude": "Claude Code", "codex": "Codex", "grok": "Grok Build", "muse": "Muse Code",
+             "agy": "Antigravity"}
+# Product marks from AI Model Compare (src/logos.ts).
+# Muse Code has no verified standalone mark.
 LOGOS = json.loads((SKILL_DIR / "data/logos.json").read_text(encoding="utf-8"))
 LABELS = {"short": "5h", "outer": "week"}
-USAGE_PAGES = {"Claude": "https://claude.ai/new#settings/usage",
-               "ChatGPT": "https://chatgpt.com/settings/usage?tab=overview",
-               "Grok": "https://grok.com/?_s=home"}
+USAGE_PAGES = {"CLAUDE": "https://claude.ai/new#settings/usage",
+               "CHATGPT": "https://chatgpt.com/settings/usage?tab=overview",
+               "GROK": "https://grok.com/?_s=home"}
 COMPARE = "https://jeinn-co.github.io/ai-model-compare/"
 
 WINDOW = re.compile(r"^(\S+)\s+(<1|[\d.]+)% used\s*(.*?)\s*bar \S+\s*$")
@@ -154,8 +154,9 @@ def parse(raw):
         elif line.startswith("### "):
             section = line[4:].strip()
             current = None
-            if section in NAMES:
-                current = {"id": section, "name": NAMES[section], "plan": "?", "windows": [],
+            if section in PROVIDER_CLI:
+                current = {"id": section, "name": CLI_NAMES[PROVIDER_CLI[section]],
+                           "plan": "?", "windows": [],
                            "notes": [], "reset_expiries": {}, "model": None, "effort": None, "age": None}
                 report["providers"].append(current)
         elif section == "CURSORBENCH":
@@ -224,7 +225,6 @@ def advice(raw, now=None):
     """The chat lines: a warning per week window over 80%, then `→ Use <tool> right now`."""
     now = now or datetime.datetime.now()
     data = parse(raw)
-    clis = {name: cli for cli, name in CLI_NAMES.items()}
     lines, ranked = [], []
     for p in data["providers"]:
         for w in p["windows"]:
@@ -234,13 +234,13 @@ def advice(raw, now=None):
                     p["name"], w["label"], w["shown"], "; resets in " + left if left else ""))
         # Gemini's cl+gpt pool serves other vendors' models, so only its gemini pool counts.
         pcts = [0 if w["shown"] == "<1%" else w["pct"] for w in p["windows"]
-                if (p["name"] != "Gemini" or w["label"] == "gemini")
+                if (p["id"] != "GEMINI" or w["label"] == "gemini")
                 # A Claude per-model cap (fable) does not block the other models.
-                and (p["name"] != "Claude" or w["label"] in ("5h", "week"))]
+                and (p["id"] != "CLAUDE" or w["label"] in ("5h", "week"))]
         # A free plan shows nearly 100% left because it is not really used; never pick it.
         # `?` counts as free: Gemini's /usage names no plan, and there it means free.
         if pcts and p["plan"].lower() not in ("free", "?"):
-            bench = data["bench"].get(clis.get(p["name"]), "")
+            bench = data["bench"].get(PROVIDER_CLI[p["id"]], "")
             score = re.search(r"\baa ([\d.]+)", bench)
             ranked.append((100 - max(pcts), float(score.group(1)) if score else None, p["name"]))
     if not ranked:
@@ -271,9 +271,12 @@ def pace_hue(pct, elapsed):
 
 
 def logo(cli):
+    if cli not in LOGOS:
+        return ""
     color, path = LOGOS[cli]
-    return ('<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="%s" '
-            'fill-rule="evenodd" clip-rule="evenodd" d="%s"/></svg>' % (color, path))
+    view_box = "0 0 180 180" if cli == "agy" else "0 0 24 24"
+    return ('<svg class="logo" viewBox="%s" aria-hidden="true"><path fill="%s" '
+            'fill-rule="evenodd" clip-rule="evenodd" d="%s"/></svg>' % (view_box, color, path))
 
 
 # Placeholder bars while a provider is fetched; the page shell also puts it into a card
@@ -398,8 +401,7 @@ def card(p, now, loading=False):
     else:
         now_line = bi('no_local_session')
     timed_out = any(note.startswith(TIMED_OUT) for note in p["notes"])
-    clis = {name: cli for cli, name in CLI_NAMES.items()}
-    link = USAGE_PAGES.get(p["name"])
+    link = USAGE_PAGES.get(p["id"])
     link = ('<a class="usage" href="%s" target="_blank" rel="noopener">%s</a>'
             % (esc(link), bi('usage_page')) if link else "")
     # The usage link sits at the right of the first reset block; cards without one keep it in the header.
@@ -412,7 +414,7 @@ def card(p, now, loading=False):
     return ('<section class="card" data-id="%s"%s><header><h2>%s%s</h2><span class="plan">%s</span>%s%s</header>%s'
             '<div class="now">%s%s</div></section>'
             % (esc(p["id"]), " data-timeout" if timed_out and not loading else "",
-               logo(clis[p["name"]]), esc(p["name"]), "…" if loading else esc(p["plan"]),
+               logo(PROVIDER_CLI[p["id"]]), esc(p["name"]), "…" if loading else esc(p["plan"]),
                link, refresh, "".join(rows), bi('now_label'), now_line))
 
 
@@ -487,7 +489,7 @@ def role_rows():
             '<tr><td>%s</td>'
             '<td class="anth" data-provider="Claude Code">%s</td>'
             '<td class="oai" data-provider="Codex">%s</td>'
-            '<td class="gemini" data-provider="Gemini">%s</td></tr>'
+            '<td class="gemini" data-provider="Antigravity">%s</td></tr>'
             % (desc, anth, oai, gemini))
     return "".join(rows)
 

@@ -10,7 +10,7 @@
   "key_share_tip": "<b>省額度：</b>用 <code>@</code> 指定檔案、只貼關鍵錯誤；長對話用 <code>/context</code> 與 <code>/compact</code>，無關任務開新對話，同一任務固定模型與思考等級。",
   "key_share_sources": "<a href=\"https://x.com/_mohansolo/status/2127648858826223888\" target=\"_blank\" rel=\"noopener\">12/01 Gemini 額度重置公告</a> · <a href=\"https://x.com/_mohansolo/status/2125641696377712968\" target=\"_blank\" rel=\"noopener\">Neon 快取更新</a> · <a href=\"https://github.com/google-antigravity/antigravity-cli/issues/1665\" target=\"_blank\" rel=\"noopener\">快取失效回報（#1665）</a> · <a href=\"https://antigravity.google/docs/learn/context-and-tokens\" target=\"_blank\" rel=\"noopener\">上下文管理指南</a>",
   "my_usage": "我的用法與派工原則",
-  "my_usage_choices": "Claude Code 主要用 {{claude}}。<br>Codex 用 {{codex}}。<br>Gemini 用 {{gemini}}。",
+  "my_usage_choices": "Claude Code 主要用 {{claude}}。<br>Codex 用 {{codex}}。<br>Antigravity 用 {{gemini}}。",
   "my_usage_note": "預設單主線＋Skills 完成；卡住先查阻塞，再升 effort／model。",
   "workflow_intro": "分工（<a href=\"https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop\" target=\"_blank\" rel=\"noopener\">Anthropic 指南</a>）：開發與設計留主線，審查、QA 與安全掃描及海量只讀探索才開乾淨 subagent。",
   "badge_main_loop": "主線 + Skills",
@@ -46,5 +46,5 @@
   "hour_other": "{{count}} 小時",
   "minute_one": "{{count}} 分鐘",
   "minute_other": "{{count}} 分鐘",
-  "role_policy": "Gemini 選型：日常 {{daily}}，安全 {{security}}，排除 {{excluded}}。"
+  "role_policy": "Antigravity 選型：日常 {{daily}}，安全 {{security}}，排除 {{excluded}}。"
 }

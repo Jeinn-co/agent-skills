@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Report installed vs latest versions of the Claude Code, Codex, Grok Build, Muse Code and
-Antigravity (Gemini) CLIs.
+"""Compare installed and latest versions of Claude Code, Codex, Grok Build, Muse Code,
+and Antigravity CLI.
 
 For each tool: the installed version and when it was installed on this machine, and the
 latest version and when it was released. Check only -- this script never installs or

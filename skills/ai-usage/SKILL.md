@@ -1,6 +1,6 @@
 ---
 name: ai-usage
-description: Check AI subscription usage limits across Claude, ChatGPT, Grok, Muse and Gemini (Antigravity CLI) in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-usage or /uu (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
+description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-usage or /uu (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
 metadata:
   author: Jeinn
   version: "1.35.15"
@@ -77,8 +77,8 @@ Each provider has a 20-second budget; never extend it. Claude quota and reset
 lookups share one deadline; reset details only use the remaining time. If optional
 details time out, retain complete validated quota windows and report resets unavailable.
 
-When Claude or ChatGPT CLI auth has expired, the served HTML report offers
-**Sign in to Claude** or **Sign in to ChatGPT**. Only the user's click starts the
+When Claude Code or Codex auth has expired, the served HTML report offers
+**Sign in to Claude Code** or **Sign in to Codex**. Only the user's click starts the
 provider's official browser flow (`claude auth login --claudeai` or `codex login`);
 never click it or start that flow automatically. After the CLI confirms sign-in, the
 page refreshes usage. Static HTML files use the terminal-command fallback instead.
@@ -89,7 +89,7 @@ page refreshes usage. Static HTML files use the terminal-command fallback instea
   1. the `### ADVICE` lines as they are (a `> **Warning:**` line when a week window is
      over 80%, then the `> **→ Use … right now:**` line); nothing when the block is empty;
   2. `_Not checked (setup): <names>_` when a `### skipped <ids>` line exists
-     (ids: claude Claude, codex ChatGPT, grok Grok, muse Muse, agy Gemini);
+     (ids: claude Claude Code, codex Codex, grok Grok Build, muse Muse Code, agy Antigravity);
   3. `**Report:** [Open the HTML report](<target>)`: the URL as printed, or
      `file:///<path with forward slashes>` for a path. Add a short note for each
      parenthesised note on that line (`Refresh unavailable: …`, `could not open a browser`).
