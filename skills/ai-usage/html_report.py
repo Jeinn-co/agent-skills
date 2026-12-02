@@ -464,8 +464,8 @@ def role_rows():
 
     entries = [
         ("workflow_core_desc", "badge_main_loop",
-         "%s<br><code>Skills</code>" % claude_daily,
-         "%s<br><code>Skills</code>" % codex_daily,
+         "%s" % claude_daily,
+         "%s" % codex_daily,
          "%s" % gemini_daily),
         ("workflow_design_desc", "badge_main_loop",
          "%s<br><code>frontend-design</code> + <code>web-design-guidelines</code>" % claude_daily,
