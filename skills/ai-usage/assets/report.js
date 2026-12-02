@@ -1,40 +1,71 @@
 const SKELETON = __SKELETON__;
 const root = document.documentElement;
-const button = document.getElementById("refresh"), picker = document.getElementById("theme");
+const button = document.getElementById("refresh");
+const themePicker = document.getElementById("theme-picker"), themeBtn = document.getElementById("theme");
+const themeLabel = themeBtn.querySelector(".sel-label"), themeMenu = document.getElementById("theme-menu");
+const themeOpts = [...themeMenu.querySelectorAll(".sel-opt")];
 let state = "refresh";
 const word = key => reportT(key === "busy" ? "refreshing" : key);
 const GLOBE = __GLOBE__;
+const THEMES = ["auto", "light", "dark"];
+let theme = "auto";  // Auto follows the OS; the choice is kept per browser
+try { theme = localStorage.getItem("aiu-theme") || "auto"; } catch (e) {}
+if (!THEMES.includes(theme)) theme = "auto";
+const setThemeMenuOpen = open => {
+  themeMenu.hidden = !open;
+  themeBtn.setAttribute("aria-expanded", String(open));
+};
+const syncThemePicker = () => {
+  themeLabel.textContent = word(theme);
+  for (const opt of themeOpts) opt.setAttribute("aria-selected", String(opt.dataset.themeValue === theme));
+};
 // The report's own switch rewrites the language button as plain text, so its icon is put back here.
 const relabel = () => {
   const lang = document.getElementById("lang");
   lang.innerHTML = GLOBE + "<span>" + reportT("language_target") + "</span>";
-  picker.setAttribute("aria-label", reportT("theme"));
+  themeBtn.setAttribute("aria-label", reportT("theme"));
+  themeMenu.setAttribute("aria-label", reportT("theme"));
   button.querySelector("span").textContent = word(state);
-  for (const option of picker.options) option.textContent = word(option.value);
+  for (const opt of themeOpts) opt.querySelector("span").textContent = word(opt.dataset.themeValue);
+  syncThemePicker();
   document.querySelectorAll('[data-provider-login]').forEach(signIn => {
     if (!signIn.disabled) signIn.textContent = reportT('sign_in', {name: signIn.dataset.providerName});
   });
 };
 window.addEventListener("reportlanguagechange", relabel);
-const THEMES = ["auto", "light", "dark"];
-let theme = "auto";  // Auto follows the OS; the choice is kept per browser
-try { theme = localStorage.getItem("aiu-theme") || "auto"; } catch (e) {}
-if (!THEMES.includes(theme)) theme = "auto";
-picker.value = theme;
 const applyTheme = () => {
   if (theme === "auto") delete root.dataset.theme;
   else root.dataset.theme = theme;
 };
 applyTheme();
 relabel();
-picker.onchange = () => {
-  theme = THEMES.includes(picker.value) ? picker.value : "auto";
-  try { localStorage.setItem("aiu-theme", theme); } catch (e) {}
-  applyTheme();
+themeBtn.onclick = () => setThemeMenuOpen(themeMenu.hidden);
+for (const opt of themeOpts) {
+  opt.onclick = () => {
+    theme = THEMES.includes(opt.dataset.themeValue) ? opt.dataset.themeValue : "auto";
+    try { localStorage.setItem("aiu-theme", theme); } catch (e) {}
+    applyTheme();
+    syncThemePicker();
+    setThemeMenuOpen(false);
+    themeBtn.focus();
+  };
+}
+themePicker.onkeydown = e => {
+  if (e.key === "Escape" && !themeMenu.hidden) {
+    setThemeMenuOpen(false);
+    themeBtn.focus();
+    return;
+  }
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault();
+  if (themeMenu.hidden) setThemeMenuOpen(true);
+  const cur = themeOpts.indexOf(document.activeElement), step = e.key === "ArrowDown" ? 1 : -1;
+  const base = cur === -1 ? Math.max(0, themeOpts.findIndex(o => o.dataset.themeValue === theme)) : cur;
+  themeOpts[(base + step + themeOpts.length) % themeOpts.length].focus();
 };
-// Chrome treats a mouse-focused <select> as :focus-visible, so the ring is keyed to the last input.
-addEventListener("pointerdown", () => root.classList.add("mouse"), true);
-addEventListener("keydown", () => root.classList.remove("mouse"), true);
+document.addEventListener("pointerdown", e => {
+  if (!themeMenu.hidden && !themePicker.contains(e.target)) setThemeMenuOpen(false);
+});
 const ok = r => r.ok ? r : Promise.reject(r.status + " " + r.statusText);
 const get = path => fetch(path + "?" + Date.now()).then(ok).then(r => r.text());
 const post = (path, body) => fetch(path, {method: "POST", body: JSON.stringify(body || {}),

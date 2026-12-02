@@ -1,12 +1,24 @@
 const button = document.getElementById("refresh");
 const allButton = document.getElementById("all");
-const picker = document.getElementById("theme");
-addEventListener("pointerdown", () => document.documentElement.classList.add("mouse"), true);
-addEventListener("keydown", () => document.documentElement.classList.remove("mouse"), true);
+const themePicker = document.getElementById("theme-picker"), themeBtn = document.getElementById("theme");
+const themeLabel = themeBtn.querySelector(".sel-label"), themeMenu = document.getElementById("theme-menu");
+const themeOpts = [...themeMenu.querySelectorAll(".sel-opt")];
 const THEMES = ["auto", "light", "dark"];
 const t = reportT;
 const langButton = document.getElementById("lang");
 let refreshState = "refresh", updatedAt = __UPDATED__;
+let theme = "auto";  // Auto follows the OS; the choice is kept per browser
+try { theme = localStorage.getItem("ai-cli-version-theme") || "auto"; } catch (e) {}
+// The value is spliced into the report's HTML, so only a known name may pass.
+if (!THEMES.includes(theme)) theme = "auto";
+const setThemeMenuOpen = open => {
+  themeMenu.hidden = !open;
+  themeBtn.setAttribute("aria-expanded", String(open));
+};
+const syncThemePicker = () => {
+  themeLabel.textContent = t(theme);
+  for (const opt of themeOpts) opt.setAttribute("aria-selected", String(opt.dataset.themeValue === theme));
+};
 const applyLang = doc => {
   const lang = document.documentElement.dataset.lang;
   doc.documentElement.dataset.lang = lang;
@@ -17,9 +29,10 @@ const labels = () => {
   applyLang(document);
   langButton.innerHTML = __GLOBE__ + "<span>" + t("language_target") + "</span>";
   langButton.setAttribute("aria-label", t("language_aria"));
-  picker.setAttribute("aria-label", t("theme"));
-  [picker.options[0].textContent, picker.options[1].textContent, picker.options[2].textContent] =
-    [t("auto"), t("light"), t("dark")];
+  themeBtn.setAttribute("aria-label", t("theme"));
+  themeMenu.setAttribute("aria-label", t("theme"));
+  for (const opt of themeOpts) opt.querySelector("span").textContent = t(opt.dataset.themeValue);
+  syncThemePicker();
   refreshLabel();
 };
 window.addEventListener("reportlanguagechange", () => {
@@ -28,11 +41,6 @@ window.addEventListener("reportlanguagechange", () => {
 });
 labels();
 const SKELETON = __SKELETON__;
-let theme = "auto";  // Auto follows the OS; the choice is kept per browser
-try { theme = localStorage.getItem("ai-cli-version-theme") || "auto"; } catch (e) {}
-// The value is spliced into the report's HTML, so only a known name may pass.
-if (!THEMES.includes(theme)) theme = "auto";
-picker.value = theme;
 const applyTheme = doc => {
   if (theme === "auto") delete doc.documentElement.dataset.theme;
   else doc.documentElement.dataset.theme = theme;
@@ -48,11 +56,33 @@ const show = html => {
   return Promise.resolve(document);
 };
 applyTheme(document);
-picker.onchange = () => {
-  theme = THEMES.includes(picker.value) ? picker.value : "auto";
-  try { localStorage.setItem("ai-cli-version-theme", theme); } catch (e) {}
-  applyTheme(document);
+themeBtn.onclick = () => setThemeMenuOpen(themeMenu.hidden);
+for (const opt of themeOpts) {
+  opt.onclick = () => {
+    theme = THEMES.includes(opt.dataset.themeValue) ? opt.dataset.themeValue : "auto";
+    try { localStorage.setItem("ai-cli-version-theme", theme); } catch (e) {}
+    applyTheme(document);
+    syncThemePicker();
+    setThemeMenuOpen(false);
+    themeBtn.focus();
+  };
+}
+themePicker.onkeydown = e => {
+  if (e.key === "Escape" && !themeMenu.hidden) {
+    setThemeMenuOpen(false);
+    themeBtn.focus();
+    return;
+  }
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault();
+  if (themeMenu.hidden) setThemeMenuOpen(true);
+  const cur = themeOpts.indexOf(document.activeElement), step = e.key === "ArrowDown" ? 1 : -1;
+  const base = cur === -1 ? Math.max(0, themeOpts.findIndex(o => o.dataset.themeValue === theme)) : cur;
+  themeOpts[(base + step + themeOpts.length) % themeOpts.length].focus();
 };
+document.addEventListener("pointerdown", e => {
+  if (!themeMenu.hidden && !themePicker.contains(e.target)) setThemeMenuOpen(false);
+});
 const stamp = ms => {  // when the shown report was written, in local time
   updatedAt = ms;
   const d = new Date(ms), p = n => String(n).padStart(2, "0");
