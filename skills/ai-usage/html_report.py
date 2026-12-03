@@ -25,7 +25,6 @@ PROVIDER_CLI = {"CLAUDE": "claude", "CHATGPT": "codex", "GROK": "grok", "MUSE": 
 CLI_NAMES = {"claude": "Claude Code", "codex": "Codex", "grok": "Grok Build", "muse": "Muse Code",
              "agy": "Antigravity"}
 # Product marks from AI Model Compare (src/logos.ts).
-# Muse Code has no verified standalone mark.
 LOGOS = json.loads((SKILL_DIR / "data/logos.json").read_text(encoding="utf-8"))
 LABELS = {"short": "5h", "outer": "week"}
 USAGE_PAGES = {"CLAUDE": "https://claude.ai/new#settings/usage",
@@ -271,11 +270,11 @@ def pace_hue(pct, elapsed):
 
 
 def logo(cli):
-    if cli not in LOGOS:
+    entry = LOGOS.get(cli)
+    if not entry:
         return ""
-    color, path, view_box = LOGOS[cli]
-    return ('<svg class="logo" viewBox="%s" aria-hidden="true"><path fill="%s" '
-            'fill-rule="evenodd" clip-rule="evenodd" d="%s"/></svg>' % (view_box, color, path))
+    cls = "logo logo-adaptive" if entry.get("adaptive") else "logo"
+    return '<svg class="%s" viewBox="0 0 24 24" aria-hidden="true">%s</svg>' % (cls, entry["svg"])
 
 
 # Placeholder bars while a provider is fetched; the page shell also puts it into a card
