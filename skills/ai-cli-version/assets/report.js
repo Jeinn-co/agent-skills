@@ -117,10 +117,10 @@ const syncButtons = () => {
 };
 const setBusy = on => { busy = on; syncButtons(); };
 const ROW_CSS = ".acv-up{margin-left:8px;padding:2px 12px;border:0;border-radius:4px;" +
-  "font:inherit;font-size:13px;font-weight:500;background:var(--accent);color:var(--card);" +
+  "font:inherit;font-weight:500;background:var(--accent);color:var(--card);" +
   "cursor:pointer}.acv-up:disabled{opacity:.6;cursor:default}" +
-  ".acv-err{color:var(--bad);font-size:13px;margin-top:4px}" +
-  ".acv-run{color:var(--muted);font-size:13px;margin-top:4px;max-width:420px;" +
+  ".acv-err{color:var(--bad);margin-top:4px}" +
+  ".acv-run{color:var(--muted);margin-top:4px;max-width:420px;" +
   "overflow:hidden;text-overflow:ellipsis;white-space:nowrap}";
 // Adds an Update button to each row with an update that has none yet, plus Update all
 // when there are two or more. Only the tool name goes to the server, which looks up the

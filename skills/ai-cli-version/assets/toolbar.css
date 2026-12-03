@@ -4,7 +4,7 @@
 .sel-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .sel-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:20;min-width:max(100%,116px);padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:var(--shadow,0 10px 25px -5px rgba(0,0,0,.18))}
 .sel-menu[hidden]{display:none}
-.sel-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--text);font:inherit;font-size:13.5px;text-align:start;cursor:pointer;white-space:nowrap}
+.sel-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer;white-space:nowrap}
 .sel-opt:hover,.sel-opt:focus-visible{background:color-mix(in srgb,var(--accent) 12%,transparent);outline:0}
 .sel-opt[aria-selected="true"]{color:var(--accent);font-weight:500}
 .sel-opt .chk{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:0}

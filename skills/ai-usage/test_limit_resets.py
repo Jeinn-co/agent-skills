@@ -169,7 +169,7 @@ class ResetTests(unittest.TestCase):
         self.assertIn("Reset 1: expiry not provided", group)
         self.assertIn("Reset details: 1 of 2 returned", group)
         self.assertNotIn("Other notice", group)
-        self.assertIn('.lbl,.reset-credits{font-size:13px}', page)
+        self.assertIn('font:16px/1.6', page)
 
     def test_html_count_only_and_unavailable_groups(self):
         for value in ("0 available", "2 available", "unavailable (<error>)"):
