@@ -1,9 +1,9 @@
 ---
 name: ai-usage
-description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-usage (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
+description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. Standalone copies update from GitHub before continuing. Use when the user runs /ai-usage (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
 metadata:
   author: Jeinn
-  version: "1.35.24"
+  version: "1.35.25"
 ---
 
 
@@ -24,19 +24,20 @@ relative to this user's home/config directories. Do not require the publisher's
 checkout, credentials or aliases. Report missing Python/tools/auth explicitly;
 continue with available providers instead of inventing usage or version data.
 
-## Step 0 — automatic skill update
+## Step 0 — update check
 
 Before every invocation, including setup, resolve `<skill-dir>` from the installed
 `SKILL.md` you are reading. From the task workspace, run Python 3.9+ on the absolute
 entry point: `python3 "<skill-dir>/run.py" --update-skill` (`py -3` on Windows).
 Keep the working directory outside `<skill-dir>` while updating so the installed
 folder can be replaced, including on Windows.
-The shared Python updater compares this installed `SKILL.md` with GitHub `main`.
+For standalone installs, the shared updater compares this installed `SKILL.md` with GitHub `main`.
 When a newer version exists, download and replace only this installed skill without
 asking for confirmation. This works for installer-managed and manually copied skill
 folders; npm, an install record and a sibling repository are not required. Settings
 outside the skill folder remain in place. Source checkouts are not overwritten.
 
+- `plugin-managed`: continue with the installed skill. Update all bundled skills through the [Jeinn plugin marketplace](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin).
 - `up to date`: continue with the original request.
 - `updated`: report the new version in one line, re-read this installed `SKILL.md`
   and continue with the original request using the new code. Do not repeat Step 0.

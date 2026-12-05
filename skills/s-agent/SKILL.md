@@ -1,9 +1,9 @@
 ---
 name: s-agent
-description: Select and dispatch isolated roles (`reviewer`, `security`) and clean temp-dir external AI CLI queries across Codex, Claude Code and Antigravity (Gemini) on macOS, Linux and Windows. Use /s-agent or $s-agent; automatically update the skill, sync Notion role settings when changed, reuse local settings when unchanged or offline, isolate unrelated external CLI prompts outside heavy repos, and show current modes with -h.
+description: Select and dispatch isolated roles (`reviewer`, `security`) and clean temp-dir external AI CLI queries across Codex, Claude Code and Antigravity (Gemini) on macOS, Linux and Windows. Use /s-agent or $s-agent; update standalone copies, sync Notion role settings when changed, reuse local settings when unchanged or offline, isolate unrelated external CLI prompts outside heavy repos, and show current modes with -h.
 metadata:
   author: Jeinn
-  version: "1.9.3"
+  version: "1.9.4"
 ---
 
 # S-Agent
@@ -14,10 +14,11 @@ Support Codex, Claude Code and Antigravity (Gemini) across macOS, Linux and Wind
 
 Resolve all bundled resources relative to this installed skill, and user files relative to this user's home/config directories. Do not require the publisher's checkout, credentials, aliases, optional companion skills (such as `ai-usage`, `ui-ux-pro-max`, or `playwright-cli`), or pre-existing role profiles. Missing Python, tools, auth or host capabilities must produce a specific prerequisite message. Create missing role profiles (`reviewer`, `security`) through the validated synchronization workflow before dispatch; do not require users to copy another machine's role files.
 
-## Step 0 — automatic skill update
+## Step 0 — update check
 
-Before every invocation, including help/setup, resolve `<skill-dir>` from the installed `SKILL.md` you are reading. From the task workspace, run `python3.11 "<skill-dir>/scripts/check_update.py" --apply` (`py -3.11` on Windows). Keep the working directory outside `<skill-dir>` while updating so the installed folder can be replaced, including on Windows. The shared Python updater compares this installed `SKILL.md` with GitHub `main`. When a newer version exists, download and replace only this installed skill without asking for confirmation. This works for installer-managed and manually copied skill folders; npm, an install record and a sibling repository are not required. Settings outside the skill folder remain in place. Source checkouts are not overwritten.
+Before every invocation, including help/setup, resolve `<skill-dir>` from the installed `SKILL.md` you are reading. From the task workspace, run `python3.11 "<skill-dir>/scripts/check_update.py" --apply` (`py -3.11` on Windows). Keep the working directory outside `<skill-dir>` while updating so the installed folder can be replaced, including on Windows. For standalone installs, the shared updater compares this installed `SKILL.md` with GitHub `main`. When a newer version exists, download and replace only this installed skill without asking for confirmation. This works for installer-managed and manually copied skill folders; npm, an install record and a sibling repository are not required. Settings outside the skill folder remain in place. Source checkouts are not overwritten.
 
+- `plugin-managed`: continue with the installed skill. Update all bundled skills through the [Jeinn plugin marketplace](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin).
 - `up to date`: continue with the original request.
 - `updated`: report the new version in one line, re-read this installed `SKILL.md` and continue with the original request using the new code. Do not repeat Step 0.
 - `check failed` or `update failed`: show the failure reason in one line. If the updater reports `fallback=local installed=<version> action=continue`, immediately continue the original request with that local version, without asking or waiting. If it reports `fallback=none action=stop`, report that no usable local installation exists and stop. Do not claim the local version is current or retry this invocation.

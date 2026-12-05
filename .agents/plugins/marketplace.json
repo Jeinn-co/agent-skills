@@ -1,0 +1,21 @@
+{
+  "name": "jeinn",
+  "interface": {
+    "displayName": "Jeinn"
+  },
+  "plugins": [
+    {
+      "name": "jeinn",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Jeinn-co/agent-skills.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

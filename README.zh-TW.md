@@ -5,11 +5,7 @@
 給 Claude Code、Codex CLI、Grok Build，以及任何讀 `SKILL.md` 慣例的 agent 使用的
 skills。各 skill 支援的 host 與先決條件不同。
 
-```bash
-npx skills add Jeinn-co/agent-skills -g --skill '*' -a codex claude-code antigravity-cli -y
-```
-
-[在 skills.sh 上瀏覽](https://skills.sh/jeinn-co/agent-skills) · English: [README.md](README.md)
+[安裝 Jeinn 插件](#安裝-jeinn-插件) · [在 skills.sh 瀏覽獨立 skills](https://skills.sh/jeinn-co/agent-skills) · English: [README.md](README.md)
 
 > 安裝前請先讀該 skill 自己的 README —— 裡面列出你機器上需要先有什麼。
 
@@ -17,7 +13,7 @@ npx skills add Jeinn-co/agent-skills -g --skill '*' -a codex claude-code antigra
 
 | Skill | 做什麼 | 說明文件 |
 |---|---|---|
-| [`ai-usage`](skills/ai-usage/) | 一份報表看完 Claude、ChatGPT、Grok、Muse、Gemini（Antigravity CLI）五邊訂閱還剩多少 —— 用掉幾 %、各視窗何時重置、還有多少加購額度，以及每個 CLI 目前的 model 與 effort、以及那個 model 在 CursorBench 的分數、成本與 CP。`setup` 可挑要報告哪些 provider。三個 skill 每次呼叫都會自動安裝自己的新版，再繼續原本工作。 | [English](skills/ai-usage/README.md) · [中文](skills/ai-usage/README.zh-TW.md) |
+| [`ai-usage`](skills/ai-usage/) | 一份報表看完 Claude、ChatGPT、Grok、Muse、Gemini（Antigravity CLI）五邊訂閱還剩多少 —— 用掉幾 %、各視窗何時重置、還有多少加購額度，以及每個 CLI 目前的 model 與 effort、以及那個 model 在 CursorBench 的分數、成本與 CP。`setup` 可挑要報告哪些 provider。 | [English](skills/ai-usage/README.md) · [中文](skills/ai-usage/README.zh-TW.md) |
 | [`ai-cli-version`](skills/ai-cli-version/) | 你的 Claude Code、Codex、Grok Build、Muse Code、Antigravity（Gemini）CLI 是不是最新版 —— 目前版本和安裝時間、最新版本和發佈時間。有更新時，可選 `y` 全部更新或 `Esc` 跳過；`setup` 可挑要檢查哪些 CLI。目前已在 Windows 與 macOS 測試，Linux 尚未測試。 | [English](skills/ai-cli-version/README.md) · [中文](skills/ai-cli-version/README.zh-TW.md) |
 | [`s-agent`](skills/s-agent/) | 對齊 `ai-usage` 角色分層，同步 Codex／Claude Code／Antigravity（Gemini）的獨立 `reviewer`／`security` 設定；日常開發與 UI 留主線配 Skills，跨專案或純問答的外部 AI CLI 自動切到 `/tmp` 乾淨執行以免載入重專案前綴。 | [English](skills/s-agent/README.md) · [中文](skills/s-agent/README.zh-TW.md) |
 
@@ -35,7 +31,37 @@ Auto / Light / Dark 切換：
 
 ![ai-cli-version 更新中](skills/ai-cli-version/images/updating.png)
 
-## 安裝
+## 安裝 Jeinn 插件
+
+插件包含 `ai-usage`、`ai-cli-version` 和 `s-agent`。下列指令會從 GitHub 下載目前發布的版本。
+
+### Codex
+
+```bash
+codex plugin marketplace add Jeinn-co/agent-skills
+codex plugin add jeinn@jeinn
+```
+
+可選擇 `$jeinn:ai-usage` 等技能。要抓新版，先執行 `codex plugin marketplace upgrade jeinn`，再執行 `codex plugin add jeinn@jeinn` 更新已安裝的插件。
+
+### Claude Code
+
+```bash
+claude plugin marketplace add Jeinn-co/agent-skills
+claude plugin install jeinn@jeinn
+```
+
+使用 `/jeinn:ai-usage` 等指令。要自動接收新版，開啟 `/plugin` → **Marketplaces** → **jeinn** → **Enable auto-update**。要立即更新，可先執行 `claude plugin marketplace update jeinn`，再執行 `claude plugin update jeinn@jeinn`。
+
+### Antigravity CLI
+
+```bash
+agy plugin install https://github.com/Jeinn-co/agent-skills
+```
+
+選擇 `jeinn` 插件下的 skills。從 GitHub 裝的版本重新執行同一條指令即可抓新版。
+
+## 安裝獨立 skills
 
 用 `npx` 安裝需要 Node.js 與 npm。安裝前先確認：
 
@@ -73,7 +99,7 @@ Antigravity 使用 `~/.gemini/config/skills/`。保留預設共用／symlink 模
 
 ## 更新
 
-每次呼叫會自動檢查並安裝新版 skill，再繼續原本工作。手動複製的副本也適用，
+獨立安裝的 skill 每次呼叫會檢查並安裝新版，再繼續原本工作。手動複製的副本也適用，
 不需要 Node/npm 或安裝紀錄。Skill 目錄外的使用者設定保留；失敗時保留或還原舊版，
 開發用 checkout 不會被覆寫。
 
@@ -109,6 +135,8 @@ python3.11 -m unittest discover -v -s tests
 - **共用資源只有一個來源。** 修改 `shared/` 後執行
   `python3.11 scripts/sync_shared.py`，把分發到各 skill 的檔案一起提交。
   各 skill 仍可獨立安裝；翻譯與模型資料的位置見[資源分工](shared/README.md)。
+
+- **插件版本。** 發布新版時，在 `plugin.json`、`.claude-plugin/plugin.json` 和 `.antigravity-plugin/plugin.json` 使用同一個插件版本。兩個 marketplace 都從 `main` 取得新版。
 
 ## 授權
 

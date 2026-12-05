@@ -1,5 +1,7 @@
 # S-Agent
 
+To install all three skills together and manage their updates through the host, see [Install the Jeinn plugin](../../README.md#install-the-jeinn-plugin). This page describes standalone installation.
+
 Align subagent dispatch and clean external AI CLI execution with `ai-usage` across **Codex, Claude Code and Antigravity (Gemini)** on **macOS, Linux and Windows**. Notion supplies the `reviewer` and `security` model/effort pairs; routine coding, planning, devops, and UI/UX stay in the main loop with skills; unrelated or general external AI CLI prompts run isolated in a repo-free temporary directory (`/tmp` on macOS/Linux; `$env:TEMP` / `%TEMP%` on Windows) so heavy repo prefixes do not burn tokens.
 
 ```text

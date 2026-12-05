@@ -1,5 +1,7 @@
 # S-Agent
 
+要一次安裝三個 skills 並透過工具管理更新，請參考[安裝 Jeinn 插件](../../README.zh-TW.md#安裝-jeinn-插件)。本頁說明獨立安裝方式。
+
 在 **Codex、Claude Code 與 Antigravity（Gemini）** 中（支援 **macOS、Linux 與 Windows**），對齊 `ai-usage`的工作模式：日常開發、規劃、維運與 UI/UX 留在主線配 Skills，獨立審查（`reviewer`）與安全掃描（`security`）由 Notion 同步型號／effort 後開乾淨 subagent，並規定無關專案或純問答的外部 AI CLI 一律切到無專案的暫存目錄（macOS/Linux 用 `/tmp`；Windows 用 `$env:TEMP` / `%TEMP%`）執行以免重專案前綴狂燒 token。
 
 ```text

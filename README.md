@@ -3,11 +3,7 @@
 Agent skills for Claude Code, Codex CLI, Grok Build, and anything else that reads the
 `SKILL.md` convention. Supported hosts and prerequisites vary by skill.
 
-```bash
-npx skills add Jeinn-co/agent-skills -g --skill '*' -a codex claude-code antigravity-cli -y
-```
-
-[Browse on skills.sh](https://skills.sh/jeinn-co/agent-skills) · [Traditional Chinese](README.zh-TW.md)
+[Install the Jeinn plugin](#install-the-jeinn-plugin) · [Browse individual skills on skills.sh](https://skills.sh/jeinn-co/agent-skills) · [Traditional Chinese](README.zh-TW.md)
 
 > Read the skill's own README first — it lists what must already be on your machine.
 
@@ -15,7 +11,7 @@ npx skills add Jeinn-co/agent-skills -g --skill '*' -a codex claude-code antigra
 
 | Skill | What it does | Docs |
 |---|---|---|
-| [`ai-usage`](skills/ai-usage/) | One report for how much of your Claude, ChatGPT, Grok, Muse and Gemini (Antigravity CLI) subscription is left — percent used, when each window resets, what top-up you have, which model and effort each CLI is on now, and the CursorBench score, cost and CP of the model each CLI runs. `setup` picks which providers to report. All three skills automatically install newer versions of themselves before continuing. | [README](skills/ai-usage/README.md) · [Traditional Chinese](skills/ai-usage/README.zh-TW.md) |
+| [`ai-usage`](skills/ai-usage/) | One report for how much of your Claude, ChatGPT, Grok, Muse and Gemini (Antigravity CLI) subscription is left — percent used, when each window resets, what top-up you have, which model and effort each CLI is on now, and the CursorBench score, cost and CP of the model each CLI runs. `setup` picks which providers to report. | [README](skills/ai-usage/README.md) · [Traditional Chinese](skills/ai-usage/README.zh-TW.md) |
 | [`ai-cli-version`](skills/ai-cli-version/) | Whether your Claude Code, Codex, Grok Build, Muse Code and Antigravity (Gemini) CLIs are up to date — installed version and when you installed it, latest version and when it was released. When updates are available, choose `y` to update all or `Esc` to skip; `setup` picks which CLIs to check. Tested on Windows and macOS; Linux not yet tested. | [README](skills/ai-cli-version/README.md) · [Traditional Chinese](skills/ai-cli-version/README.zh-TW.md) |
 | [`s-agent`](skills/s-agent/) | Sync isolated roles (`reviewer` / `security`) using the workflow settings shared with `ai-usage` across Codex, Claude Code and Antigravity (Gemini), keep routine work in the main loop with skills, and run unrelated/general external AI CLI queries cleanly from `/tmp` without loading heavy repo prefixes. | [README](skills/s-agent/README.md) · [Traditional Chinese](skills/s-agent/README.zh-TW.md) |
 
@@ -34,7 +30,37 @@ A real run, updating Claude Code after pressing **Update** on its row:
 
 ![ai-cli-version updating](skills/ai-cli-version/images/updating.png)
 
-## Install
+## Install the Jeinn plugin
+
+The plugin includes `ai-usage`, `ai-cli-version`, and `s-agent`. The commands below fetch the current release from GitHub.
+
+### Codex
+
+```bash
+codex plugin marketplace add Jeinn-co/agent-skills
+codex plugin add jeinn@jeinn
+```
+
+Select skills such as `$jeinn:ai-usage`. To fetch a newer release, run `codex plugin marketplace upgrade jeinn`, then `codex plugin add jeinn@jeinn` to refresh the installed plugin.
+
+### Claude Code
+
+```bash
+claude plugin marketplace add Jeinn-co/agent-skills
+claude plugin install jeinn@jeinn
+```
+
+Invoke skills such as `/jeinn:ai-usage`. To receive future versions automatically, open `/plugin` → **Marketplaces** → **jeinn** → **Enable auto-update**. For an immediate update, run `claude plugin marketplace update jeinn` followed by `claude plugin update jeinn@jeinn`.
+
+### Antigravity CLI
+
+```bash
+agy plugin install https://github.com/Jeinn-co/agent-skills
+```
+
+Select skills from the `jeinn` plugin. Rerun the same command to fetch a newer release for a GitHub-installed copy.
+
+## Install individual skills
 
 The `npx` method requires Node.js and npm. Check them before installing:
 
@@ -75,7 +101,7 @@ If a skill does not appear after installation, start a new session/restart the h
 
 ## Update
 
-Each invocation automatically checks and installs a newer skill version, then continues
+Each standalone skill invocation checks and installs a newer skill version, then continues
 the original request. This also works for manually copied skill folders without Node/npm
 or installer records. Settings outside the skill folder are preserved; a failed update
 keeps/restores the old installation. Development checkouts are not overwritten.
@@ -113,6 +139,7 @@ python3.11 -m unittest discover -v -s tests
   runtime output, report headers and update checks read that value. The value is
   informational: `npx skills` tracks its own installs by source and content hash, while
   manually copied skills have no update record.
+- **Plugin releases.** Bump the same plugin version in `plugin.json`, `.claude-plugin/plugin.json`, and `.antigravity-plugin/plugin.json` when releasing a change. Both marketplace entries fetch the release from `main`.
 - **Shared resources have one source.** Edit `shared/`, then run
   `python3.11 scripts/sync_shared.py` and include the distributed skill files in
   the same change. Each skill remains independently installable. See

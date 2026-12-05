@@ -104,6 +104,16 @@ def _latest(name, timeout):
     return metadata_version(base64.b64decode(content).decode('utf-8'))
 
 
+def _plugin_version(folder):
+    try:
+        manifest = json.loads((folder.parent.parent / 'plugin.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if isinstance(manifest, dict) and manifest.get('name') == 'jeinn':
+        return manifest.get('version')
+    return None
+
+
 def check_skill_update(name, folder, *, apply=False, timeout=10):
     """Check by default; an explicit apply call replaces only this installation."""
     try:
@@ -111,6 +121,9 @@ def check_skill_update(name, folder, *, apply=False, timeout=10):
             raise ValueError('unknown skill')
         folder = Path(folder).resolve()
         installed = skill_version(folder)
+        plugin_version = _plugin_version(folder)
+        if plugin_version:
+            return f'skill installed={installed} plugin={plugin_version} status=plugin-managed'
         latest = _latest(name, timeout)
         status = 'update available' if _version(latest) > _version(installed) else 'up to date'
         if status == 'update available' and apply:

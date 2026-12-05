@@ -1,5 +1,7 @@
 # ai-cli-version
 
+To install all three skills together and manage their updates through the host, see [Install the Jeinn plugin](../../README.md#install-the-jeinn-plugin). This page describes standalone installation.
+
 One report for whether Claude Code, Codex, Grok Build, Muse Code and Antigravity CLI are up to date — the
 version you have and when you installed it, the latest version and when it was released.
 

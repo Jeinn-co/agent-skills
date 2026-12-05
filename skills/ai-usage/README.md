@@ -1,5 +1,7 @@
 # ai-usage
 
+To install all three skills together and manage their updates through the host, see [Install the Jeinn plugin](../../README.md#install-the-jeinn-plugin). This page describes standalone installation.
+
 One report for how much of your Claude, ChatGPT, Grok, Muse and Gemini (Antigravity CLI) subscription you have left —
 percent used, when each window resets, and what top-up you have — plus which model
 and effort each CLI is running now, and a shared model + effort pick per provider.

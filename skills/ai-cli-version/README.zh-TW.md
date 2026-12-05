@@ -1,5 +1,7 @@
 # ai-cli-version
 
+要一次安裝三個 skills 並透過工具管理更新，請參考[安裝 Jeinn 插件](../../README.zh-TW.md#安裝-jeinn-插件)。本頁說明獨立安裝方式。
+
 > 中文版。英文版 [README.md](README.md) 為準，本檔為對照翻譯，兩邊同步更新。
 
 一份報表看你的 Claude Code、Codex、Grok Build、Muse Code、Antigravity CLI 是不是最新版 —— 你目前的版本和安裝時間，
