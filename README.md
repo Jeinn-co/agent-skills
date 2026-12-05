@@ -17,7 +17,7 @@ npx skills add Jeinn-co/agent-skills -g --skill '*' -a codex claude-code antigra
 |---|---|---|
 | [`ai-usage`](skills/ai-usage/) | One report for how much of your Claude, ChatGPT, Grok, Muse and Gemini (Antigravity CLI) subscription is left — percent used, when each window resets, what top-up you have, which model and effort each CLI is on now, and the CursorBench score, cost and CP of the model each CLI runs. `setup` picks which providers to report. All three skills automatically install newer versions of themselves before continuing. | [README](skills/ai-usage/README.md) · [Traditional Chinese](skills/ai-usage/README.zh-TW.md) |
 | [`ai-cli-version`](skills/ai-cli-version/) | Whether your Claude Code, Codex, Grok Build, Muse Code and Antigravity (Gemini) CLIs are up to date — installed version and when you installed it, latest version and when it was released. When updates are available, choose `y` to update all or `Esc` to skip; `setup` picks which CLIs to check. Tested on Windows and macOS; Linux not yet tested. | [README](skills/ai-cli-version/README.md) · [Traditional Chinese](skills/ai-cli-version/README.zh-TW.md) |
-| [`s-agent`](skills/s-agent/) | Sync `/uu`-aligned isolated roles (`reviewer` / `security`) across Codex, Claude Code and Antigravity (Gemini), keep routine work in the main loop with skills, and run unrelated/general external AI CLI queries cleanly from `/tmp` without loading heavy repo prefixes. | [README](skills/s-agent/README.md) · [Traditional Chinese](skills/s-agent/README.zh-TW.md) |
+| [`s-agent`](skills/s-agent/) | Sync isolated roles (`reviewer` / `security`) using the workflow settings shared with `ai-usage` across Codex, Claude Code and Antigravity (Gemini), keep routine work in the main loop with skills, and run unrelated/general external AI CLI queries cleanly from `/tmp` without loading heavy repo prefixes. | [README](skills/s-agent/README.md) · [Traditional Chinese](skills/s-agent/README.zh-TW.md) |
 
 `/ai-usage` — the HTML report that opens in your browser (demo data). It opens on a
 local page with a Refresh button and an Auto / Light / Dark switch:
@@ -65,8 +65,7 @@ No link to the publisher's development checkout is needed.
 Without Node/npm, copy an entire `skills/<name>/` folder into the host's skill
 folder. Include its scripts, assets, locales, data and references; copying only
 `SKILL.md` is insufficient. Invoke `/ai-usage`, `/ai-cli-version` or `/s-agent`
-(`$ai-usage`, `$ai-cli-version`, `$s-agent` in Codex). Personal aliases such as
-`uu` and `check-uu` are optional and are not prerequisites.
+(`$ai-usage`, `$ai-cli-version`, `$s-agent` in Codex).
 
 On a new machine, use that machine's Python, installed tools and signed-in
 accounts. Reports mark missing providers unavailable; S-Agent fetches its selected

@@ -20,7 +20,7 @@ The CLI and website have separate sign-ins.
    weekly percent, quota-window reset clocks and the visible Limit resets section. Native accessibility
    reading through that same integration may be used if supported and its DOM API fails.
    Never click a reset redemption button. If the page is signed out, tell the user
-   to sign in to Claude themselves and rerun `/uu`. Continue with the other providers.
+   to sign in to Claude themselves and rerun `/ai-usage`. Continue with the other providers.
 3. Create a JSON file with only the observed fields below, then run
    `python3 claude_browser.py --save < /path/to/usage.json` in this skill directory.
    Use the actual observation time, never a prior screenshot's time. Reset timestamps
@@ -65,6 +65,6 @@ visible, omit `resetCredits` or set it to null; report unavailable, never assume
 It saves only usage fields in `~/.cache/ai-usage/claude-browser.json`, with mode 600 on POSIX (Windows uses the profile directory's ACL).
 Observations expire after 5 minutes. The report labels the browser source and actual
 check time. HTML Refresh retries OAuth and CLI first, then may reuse a still-fresh
-observation with its original time. Rerun `/uu` to capture new browser data. Browser
+observation with its original time. Rerun `/ai-usage` to capture new browser data. Browser
 reset epochs use the same hidden report metadata as CLI resets. If neither the
 direct probe nor the browser works, show the failure and Usage page link.

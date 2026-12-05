@@ -257,9 +257,9 @@ It uses each provider's existing CLI login, so running it inside Codex also read
 your Claude, Grok, Muse and Gemini accounts.
 
 **Usage numbers are live.** Claude first tries the existing OAuth login and then
-the CLI's `/usage`. If both fail, `/uu` can read the signed-in Claude Usage page
+the CLI's `/usage`. If both fail, `/ai-usage` can read the signed-in Claude Usage page
 with a connected browser and label the source and check time. If the page asks
-for sign-in, sign in yourself and rerun `/uu`. Browser observations expire after
+for sign-in, sign in yourself and rerun `/ai-usage`. Browser observations expire after
 5 minutes. HTML Refresh retries the direct sources and can reuse a still-fresh
 observation. The other providers use their CLIs:
 

@@ -1,9 +1,9 @@
 ---
 name: ai-usage
-description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-usage or /uu (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
+description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-usage (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
 metadata:
   author: Jeinn
-  version: "1.35.23"
+  version: "1.35.24"
 ---
 
 
@@ -49,7 +49,7 @@ outside the skill folder remain in place. Source checkouts are not overwritten.
 `--check-skill` remains read-only. Skill self-updates do not authorize
 provider CLI updates, login flows, Notion configuration changes or task dispatch.
 
-`setup` (`/ai-usage setup`, `/uu setup`): read `references/setup.md` and follow it; do
+`setup` (`/ai-usage setup`): read `references/setup.md` and follow it; do
 not run the report.
 
 ## Report
@@ -59,7 +59,7 @@ Read the selection with `--show-providers`. When Claude is selected, follow
 Claude Code's `/usage` first. Open the Usage page only if the direct probe returns
 `claude=browser-fallback` and a connected browser is available. Respect the user's
 browser choice. If the Usage page asks for sign-in, ask the user to sign in to
-[Claude](https://claude.ai/new#settings/usage) themselves and rerun `/uu`.
+[Claude](https://claude.ai/new#settings/usage) themselves and rerun `/ai-usage`.
 Continue reporting the other providers.
 
 On Windows Antigravity, start `python "<skill-dir>/run.py" --serve --no-open`
@@ -94,7 +94,7 @@ page refreshes usage. Static HTML files use the terminal-command fallback instea
      `file:///<path with forward slashes>` for a path. Add a short note for each
      parenthesised note on that line (`Refresh unavailable: …`, `could not open a browser`).
   4. If the Claude Usage page was signed out, tell the user to sign in to Claude
-     themselves and rerun `/uu`.
+     themselves and rerun `/ai-usage`.
 
 Do not suggest installing a missing CLI unless asked. `references/providers.md`
 explains where each number comes from. Banked resets are read-only: never redeem a

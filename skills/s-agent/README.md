@@ -1,6 +1,6 @@
 # S-Agent
 
-Align subagent dispatch and clean external AI CLI execution with `/uu` (`ai-usage`) across **Codex, Claude Code and Antigravity (Gemini)** on **macOS, Linux and Windows**. Notion supplies the `reviewer` and `security` model/effort pairs; routine coding, planning, devops, and UI/UX stay in the main loop with skills; unrelated or general external AI CLI prompts run isolated in a repo-free temporary directory (`/tmp` on macOS/Linux; `$env:TEMP` / `%TEMP%` on Windows) so heavy repo prefixes do not burn tokens.
+Align subagent dispatch and clean external AI CLI execution with `ai-usage` across **Codex, Claude Code and Antigravity (Gemini)** on **macOS, Linux and Windows**. Notion supplies the `reviewer` and `security` model/effort pairs; routine coding, planning, devops, and UI/UX stay in the main loop with skills; unrelated or general external AI CLI prompts run isolated in a repo-free temporary directory (`/tmp` on macOS/Linux; `$env:TEMP` / `%TEMP%` on Windows) so heavy repo prefixes do not burn tokens.
 
 ```text
 /s-agent -h
@@ -45,13 +45,13 @@ On Windows, invoke `py -3.11` instead of `python3.11`. A newer published version
 ## Notion is configuration
 
 [Open the shared Notion configuration](https://honorable-ground-e97.notion.site/s-agent-config-effort-4118e936085b810891bdc1a77dd59b63).
-Its JSON block under **S-Agent configuration** supplies `reviewer` and `security` (`model` and `effort`), while **My usage configuration** supplies `daily` choices used by `/uu` and main-loop tasks. Change a `model` or `effort`; the next S-Agent invocation automatically synchronizes changed settings. You can supply a different HTTPS Notion URL with the same schema.
+Its JSON block under **S-Agent configuration** supplies `reviewer` and `security` (`model` and `effort`), while **My usage configuration** supplies `daily` choices used by `ai-usage` and main-loop tasks. Change a `model` or `effort`; the next S-Agent invocation automatically synchronizes changed settings. You can supply a different HTTPS Notion URL with the same schema.
 
 Every invocation, including `-h`, tries Notion first. When validated settings match local profiles, it uses local profiles without writes or backups. If Notion is unreachable, existing valid local profiles remain usable and are labeled `Local fallback; Notion unavailable`. Invalid or truncated remote configs stop settings-dependent dispatch without touching local files.
 
 Automatic sync updates Codex (`~/.codex/agents/`), Claude (`~/.claude/agents/`), shared role sources (`~/.agents/roles/`), and Antigravity (`~/.gemini/config/agents/` with `model: inherit`) for `reviewer` and `security` while preserving existing prompts, tools and permissions. Backups live in `~/.agents/s-agent-backups/`, and the source URL is recorded in `~/.agents/s-agent-source.json`. Failed writes roll back atomically.
 
-## `/uu`-aligned modes and clean temp-dir CLI isolation
+## `ai-usage`-aligned modes and clean temp-dir CLI isolation
 
 | Mode / Role | Scope | How it runs |
 |---|---|---|
