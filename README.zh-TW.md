@@ -17,7 +17,6 @@ skills。各 skill 支援的 host 與先決條件不同。
 | [`ai-cli-version`](skills/ai-cli-version/) | 你的 Claude Code、Codex、Grok Build、Muse Code、Antigravity（Gemini）CLI 是不是最新版 —— 目前版本和安裝時間、最新版本和發佈時間。有更新時，可選 `y` 全部更新或 `Esc` 跳過；`setup` 可挑要檢查哪些 CLI。目前已在 Windows 與 macOS 測試，Linux 尚未測試。 | [English](skills/ai-cli-version/README.md) · [中文](skills/ai-cli-version/README.zh-TW.md) |
 | [`s-agent`](skills/s-agent/) | 對齊 `ai-usage` 角色分層，同步 Codex／Claude Code／Antigravity（Gemini）的獨立 `reviewer`／`security` 設定；日常開發與 UI 留主線配 Skills，跨專案或純問答的外部 AI CLI 自動切到 `/tmp` 乾淨執行以免載入重專案前綴。 | [English](skills/s-agent/README.md) · [中文](skills/s-agent/README.zh-TW.md) |
 | [`cclean`](skills/cclean/) | 預覽 Git 工作目錄裡未追蹤的工具殘檔，只移除你逐一核准的檔案。 | [Skill](skills/cclean/SKILL.md) |
-| [`verify-pdf`](skills/verify-pdf/) | 驗收網頁 UI，將實測結果和附標註的截圖匯出為 PDF。紙張大小可選，頁數依證據多寡調整。 | [Skill](skills/verify-pdf/SKILL.md) |
 
 `/ai-usage` —— 在瀏覽器打開的 HTML 報表（示範資料）。會開在本機頁面上，有 Refresh 按鈕和
 Auto / Light / Dark 切換：
@@ -35,7 +34,7 @@ Auto / Light / Dark 切換：
 
 ## 安裝 Jeinn 插件
 
-插件包含 `ai-usage`、`ai-cli-version`、`s-agent`、`cclean` 和 `verify-pdf`。下列指令會從 GitHub 下載目前發布的版本。Codex 用 `$jeinn:cclean` 或 `$jeinn:verify-pdf`。Claude Code 和 Antigravity CLI 用 `/jeinn:cclean` 或 `/jeinn:verify-pdf`。
+插件包含 `ai-usage`、`ai-cli-version`、`s-agent` 和 `cclean`。下列指令會從 GitHub 下載目前發布的版本。Codex 用 `$jeinn:cclean`，Claude Code 和 Antigravity CLI 用 `/jeinn:cclean`。
 
 ### 一次安裝到電腦上可用的工具
 
@@ -103,7 +102,7 @@ Antigravity 使用 `~/.gemini/config/skills/`。保留預設共用／symlink 模
 不需要連到發布者的開發 repo。
 
 沒有 Node/npm 時，可將完整的 `skills/<名稱>/` 和其中的支援檔案複製到工具的技能目錄。
-使用 `/ai-usage`、`/ai-cli-version`、`/s-agent`、`/cclean` 或 `/verify-pdf`。Codex 把 `/` 換成 `$`。
+使用 `/ai-usage`、`/ai-cli-version`、`/s-agent` 或 `/cclean`。Codex 把 `/` 換成 `$`。
 
 換到新機器後，使用該機器的 Python、已安裝工具與已登入帳號。
 報表會將缺少的 provider 標示為不可用；S-Agent 會讀取選定的 Notion 設定，
@@ -114,7 +113,7 @@ Antigravity 使用 `~/.gemini/config/skills/`。保留預設共用／symlink 模
 
 `ai-usage`、`ai-cli-version` 和 `s-agent` 獨立安裝時會在呼叫時檢查更新，手動複製的副本也適用。
 Skill 目錄外的使用者設定會保留，更新失敗時會保留或還原舊版，開發用 checkout 不會被覆寫。
-獨立安裝的 `cclean` 或 `verify-pdf` 可用 skills 安裝器更新，也可重新複製新版。
+獨立安裝的 `cclean` 可用 skills 安裝器更新，或重新複製新版。
 
 透過安裝器管理的副本，也可明確執行：
 

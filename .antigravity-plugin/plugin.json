@@ -1,7 +1,7 @@
 {
   "name": "jeinn",
-  "version": "0.4.0",
-  "description": "Report AI usage, check CLI versions, manage agent roles, clean up tooling artifacts, and document UI verification.",
+  "version": "0.4.1",
+  "description": "Report AI usage, check CLI versions, manage agent roles, and clean up tooling artifacts.",
   "author": {
     "name": "Jeinn"
   },
