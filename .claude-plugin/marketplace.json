@@ -1,0 +1,16 @@
+{
+  "name": "jeinn",
+  "owner": {
+    "name": "Jeinn"
+  },
+  "plugins": [
+    {
+      "name": "jeinn",
+      "source": {
+        "source": "github",
+        "repo": "Jeinn-co/agent-skills",
+        "ref": "main"
+      }
+    }
+  ]
+}

@@ -5,7 +5,7 @@
     {
       "title": "Operations",
       "description": "Skills for keeping track of the tooling you run every day.",
-      "skills": ["ai-usage", "ai-cli-version"]
+      "skills": ["ai-usage", "ai-cli-version", "cclean"]
     },
     {
       "title": "Development",

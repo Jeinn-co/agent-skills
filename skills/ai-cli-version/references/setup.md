@@ -1,6 +1,6 @@
 # Setup — choose which tools to check
 
-`/ai-cli-version setup` (alias `/check-uu setup`) changes which tools the check runs and the output format. It
+`/ai-cli-version setup` changes which tools the check runs and the output format. It
 does not run the check or any updater. Tool ids: `claude`, `codex`, `grok`, `muse`, `agy`.
 
 1. Run the platform launcher with `--show-tools`; it prints `tools=<ids>`, the current

@@ -1,6 +1,6 @@
 # Setup — choose which providers to report
 
-`/ai-usage setup` (alias `/uu setup`) changes which providers the report covers. The report is always the HTML page. It does
+`/ai-usage setup` changes which providers the report covers. The report is always the HTML page. It does
 not run the report. Provider ids: `claude` (Claude Code), `codex` (Codex), `grok` (Grok Build),
 `muse` (Muse Code), `agy` (Antigravity).
 

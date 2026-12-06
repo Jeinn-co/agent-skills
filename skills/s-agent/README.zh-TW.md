@@ -1,6 +1,8 @@
 # S-Agent
 
-在 **Codex、Claude Code 與 Antigravity（Gemini）** 中（支援 **macOS、Linux 與 Windows**），對齊 `/uu`（`ai-usage`）的工作模式：日常開發、規劃、維運與 UI/UX 留在主線配 Skills，獨立審查（`reviewer`）與安全掃描（`security`）由 Notion 同步型號／effort 後開乾淨 subagent，並規定無關專案或純問答的外部 AI CLI 一律切到無專案的暫存目錄（macOS/Linux 用 `/tmp`；Windows 用 `$env:TEMP` / `%TEMP%`）執行以免重專案前綴狂燒 token。
+要一次安裝三個 skills 並透過工具管理更新，請參考[安裝 Jeinn 插件](../../README.zh-TW.md#安裝-jeinn-插件)。本頁說明獨立安裝方式。
+
+在 **Codex、Claude Code 與 Antigravity（Gemini）** 中（支援 **macOS、Linux 與 Windows**），對齊 `ai-usage`的工作模式：日常開發、規劃、維運與 UI/UX 留在主線配 Skills，獨立審查（`reviewer`）與安全掃描（`security`）由 Notion 同步型號／effort 後開乾淨 subagent，並規定無關專案或純問答的外部 AI CLI 一律切到無專案的暫存目錄（macOS/Linux 用 `/tmp`；Windows 用 `$env:TEMP` / `%TEMP%`）執行以免重專案前綴狂燒 token。
 
 ```text
 /s-agent -h
@@ -35,11 +37,11 @@ python3.11 "<skill-dir>/scripts/check_update.py" --apply
 ## Notion 就是設定
 
 [開啟共用 Notion 設定](https://honorable-ground-e97.notion.site/s-agent-config-effort-4118e936085b810891bdc1a77dd59b63)。
-**S-Agent configuration** 下的 JSON 提供 `reviewer` 與 `security` 的 `model`／`effort`，**My usage configuration** 提供 `/uu` 與主線日常的 `daily` 設定。每次呼叫（含 `-h`）先嘗試讀 Notion；設定沒變就直接用本機，不寫檔也不建備份；設定有變或缺少檔案時，自動驗證能力清單、備份到 `~/.agents/s-agent-backups/` 並同步更新。
+**S-Agent configuration** 下的 JSON 提供 `reviewer` 與 `security` 的 `model`／`effort`，**My usage configuration** 提供 `ai-usage` 與主線日常的 `daily` 設定。每次呼叫（含 `-h`）先嘗試讀 Notion；設定沒變就直接用本機，不寫檔也不建備份；設定有變或缺少檔案時，自動驗證能力清單、備份到 `~/.agents/s-agent-backups/` 並同步更新。
 
 無法連線時沿用有效本機角色並標示「本機設定；Notion 無法連線」；格式錯誤或模型不支援時保留本機並停止派工。自動同步更新 Codex（`~/.codex/agents/`）、Claude（`~/.claude/agents/`）、共用來源（`~/.agents/roles/`）及 Antigravity（`~/.gemini/config/agents/`，`model: inherit`）的 `reviewer` 與 `security`，保留原有 prompt、工具與權限。來源 URL 記在 `~/.agents/s-agent-source.json`。
 
-## 對齊 `/uu` 的模式與乾淨暫存目錄隔離規則
+## 對齊 `ai-usage` 的模式與乾淨暫存目錄隔離規則
 
 | 模式／角色 | 職責 | 執行方式 |
 |---|---|---|

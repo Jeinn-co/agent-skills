@@ -1,9 +1,9 @@
 ---
 name: ai-usage
-description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-usage or /uu (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
+description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. Standalone copies update from GitHub before continuing. Use when the user runs /ai-usage (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
 metadata:
   author: Jeinn
-  version: "1.35.23"
+  version: "1.35.25"
 ---
 
 
@@ -24,19 +24,20 @@ relative to this user's home/config directories. Do not require the publisher's
 checkout, credentials or aliases. Report missing Python/tools/auth explicitly;
 continue with available providers instead of inventing usage or version data.
 
-## Step 0 — automatic skill update
+## Step 0 — update check
 
 Before every invocation, including setup, resolve `<skill-dir>` from the installed
 `SKILL.md` you are reading. From the task workspace, run Python 3.9+ on the absolute
 entry point: `python3 "<skill-dir>/run.py" --update-skill` (`py -3` on Windows).
 Keep the working directory outside `<skill-dir>` while updating so the installed
 folder can be replaced, including on Windows.
-The shared Python updater compares this installed `SKILL.md` with GitHub `main`.
+For standalone installs, the shared updater compares this installed `SKILL.md` with GitHub `main`.
 When a newer version exists, download and replace only this installed skill without
 asking for confirmation. This works for installer-managed and manually copied skill
 folders; npm, an install record and a sibling repository are not required. Settings
 outside the skill folder remain in place. Source checkouts are not overwritten.
 
+- `plugin-managed`: continue with the installed skill. Update all bundled skills through the [Jeinn plugin marketplace](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin).
 - `up to date`: continue with the original request.
 - `updated`: report the new version in one line, re-read this installed `SKILL.md`
   and continue with the original request using the new code. Do not repeat Step 0.
@@ -49,7 +50,7 @@ outside the skill folder remain in place. Source checkouts are not overwritten.
 `--check-skill` remains read-only. Skill self-updates do not authorize
 provider CLI updates, login flows, Notion configuration changes or task dispatch.
 
-`setup` (`/ai-usage setup`, `/uu setup`): read `references/setup.md` and follow it; do
+`setup` (`/ai-usage setup`): read `references/setup.md` and follow it; do
 not run the report.
 
 ## Report
@@ -59,7 +60,7 @@ Read the selection with `--show-providers`. When Claude is selected, follow
 Claude Code's `/usage` first. Open the Usage page only if the direct probe returns
 `claude=browser-fallback` and a connected browser is available. Respect the user's
 browser choice. If the Usage page asks for sign-in, ask the user to sign in to
-[Claude](https://claude.ai/new#settings/usage) themselves and rerun `/uu`.
+[Claude](https://claude.ai/new#settings/usage) themselves and rerun `/ai-usage`.
 Continue reporting the other providers.
 
 On Windows Antigravity, start `python "<skill-dir>/run.py" --serve --no-open`
@@ -94,7 +95,7 @@ page refreshes usage. Static HTML files use the terminal-command fallback instea
      `file:///<path with forward slashes>` for a path. Add a short note for each
      parenthesised note on that line (`Refresh unavailable: …`, `could not open a browser`).
   4. If the Claude Usage page was signed out, tell the user to sign in to Claude
-     themselves and rerun `/uu`.
+     themselves and rerun `/ai-usage`.
 
 Do not suggest installing a missing CLI unless asked. `references/providers.md`
 explains where each number comes from. Banked resets are read-only: never redeem a

@@ -1,4 +1,4 @@
 interface:
   display_name: "S-Agent"
-  short_description: "Dispatch isolated reviewer/security roles and clean /tmp CLI queries aligned with /uu"
-  default_prompt: "Use $s-agent to sync /uu roles, isolate external AI CLI queries in /tmp, or dispatch reviewer/security."
+  short_description: "Dispatch isolated reviewer/security roles and clean /tmp CLI queries aligned with ai-usage"
+  default_prompt: "Use S-Agent to sync ai-usage roles, isolate external AI CLI queries in /tmp, or dispatch reviewer/security."

@@ -1,13 +1,13 @@
 ---
 name: ai-cli-version
-description: Check whether the Claude Code, Codex, Grok Build, Muse Code and Antigravity CLIs are up to date, inspect installed agent plugins for Claude Code, Codex, and Antigravity in the local AI Tool Updates HTML report, and run confirmed updates from the page (a y/Esc chat choice only for Markdown output or when the page cannot be served). `setup` chooses which CLIs to check. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-cli-version or /check-uu (with or without `setup`), or asks to check for updates, whether a CLI has a newer version, when a version was released or installed, "is my CLI up to date", or "when was this released", including equivalent requests in any language.
+description: Check whether the Claude Code, Codex, Grok Build, Muse Code and Antigravity CLIs are up to date, inspect installed agent plugins and standalone skills in the local AI Tool Updates HTML report, and run confirmed updates from the page (a y/Esc chat choice only for Markdown output or when the page cannot be served). `setup` chooses which CLIs to check. Standalone copies update from GitHub before continuing. Use when the user runs /ai-cli-version (with or without `setup`), or asks to check for updates, whether a CLI has a newer version, when a version was released or installed, "is my CLI up to date", or "when was this released", including equivalent requests in any language.
 compatibility: Requires Python 3.9+, permission to launch subprocesses, and internet access to registry.npmjs.org, api.github.com, raw.githubusercontent.com, codeload.github.com, api.meta.ai and the Antigravity CLI auto-updater (run.app). Each tool shown needs its CLI installed; missing tools are reported as not installed (and skipped in the Agent Plugins tab). npm and Node.js are not required. Tested on Windows and macOS; Linux is not yet tested.
 metadata:
   author: Jeinn
-  version: "1.18.12"
+  version: "1.19.0"
 ---
 
-# /ai-cli-version — AI Tool Updates (CLI versions & Agent plugins)
+# /ai-cli-version — AI Tool Updates (CLI versions, Agent plugins & Standalone skills)
 
 Launcher, from this skill's directory: `./run.sh` on macOS or Linux (`sh run.sh` if it
 is not executable); `py -3 run.py` on Windows (`python run.py` if `py` is missing).
@@ -23,19 +23,20 @@ checkout, credentials or aliases. Report missing Python/tools explicitly; versio
 checks do not require provider sign-in. Continue with available tools instead of
 inventing version data.
 
-## Step 0 — automatic skill update
+## Step 0 — update check
 
 Before every invocation, including setup, resolve `<skill-dir>` from the installed
 `SKILL.md` you are reading. From the task workspace, run Python 3.9+ on the absolute
 entry point: `python3 "<skill-dir>/run.py" --update-skill` (`py -3` on Windows).
 Keep the working directory outside `<skill-dir>` while updating so the installed
 folder can be replaced, including on Windows.
-The shared Python updater compares this installed `SKILL.md` with GitHub `main`.
+For standalone installs, the shared updater compares this installed `SKILL.md` with GitHub `main`.
 When a newer version exists, download and replace only this installed skill without
 asking for confirmation. This works for installer-managed and manually copied skill
 folders; npm, an install record and a sibling repository are not required. Settings
 outside the skill folder remain in place. Source checkouts are not overwritten.
 
+- `plugin-managed`: continue with the installed skill. Update all bundled skills through the [Jeinn plugin marketplace](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin).
 - `up to date`: continue with the original request.
 - `updated`: report the new version in one line, re-read this installed `SKILL.md`
   and continue with the original request using the new code. Do not repeat Step 0.
@@ -48,7 +49,7 @@ outside the skill folder remain in place. Source checkouts are not overwritten.
 `--check-skill` remains read-only. Skill self-updates do not authorize
 provider CLI updates, login flows, Notion configuration changes or task dispatch.
 
-`setup` (`/ai-cli-version setup`, `/check-uu setup`): read `references/setup.md` and
+`setup` (`/ai-cli-version setup`): read `references/setup.md` and
 follow it after Step 0; do not check or update provider CLIs during setup.
 
 ## Report
