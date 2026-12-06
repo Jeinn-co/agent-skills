@@ -15,6 +15,7 @@ Agent skills for Claude Code, Codex CLI, Grok Build, and anything else that read
 | [`ai-cli-version`](skills/ai-cli-version/) | Whether your Claude Code, Codex, Grok Build, Muse Code and Antigravity (Gemini) CLIs are up to date — installed version and when you installed it, latest version and when it was released. When updates are available, choose `y` to update all or `Esc` to skip; `setup` picks which CLIs to check. Tested on Windows and macOS; Linux not yet tested. | [README](skills/ai-cli-version/README.md) · [Traditional Chinese](skills/ai-cli-version/README.zh-TW.md) |
 | [`s-agent`](skills/s-agent/) | Sync isolated roles (`reviewer` / `security`) using the workflow settings shared with `ai-usage` across Codex, Claude Code and Antigravity (Gemini), keep routine work in the main loop with skills, and run unrelated/general external AI CLI queries cleanly from `/tmp` without loading heavy repo prefixes. | [README](skills/s-agent/README.md) · [Traditional Chinese](skills/s-agent/README.zh-TW.md) |
 | [`cclean`](skills/cclean/) | Preview untracked tooling artifacts in a Git working tree and remove the individual files you approve. | [Skill](skills/cclean/SKILL.md) |
+| [`verify-pdf`](skills/verify-pdf/) | Verify a web UI and export a PDF with measured results and annotated screenshots. Choose the paper size and use as many pages as the evidence needs. | [Skill](skills/verify-pdf/SKILL.md) |
 
 `/ai-usage` — the HTML report that opens in your browser (demo data). It opens on a
 local page with a Refresh button and an Auto / Light / Dark switch:
@@ -33,7 +34,7 @@ A real run, updating Claude Code after pressing **Update** on its row:
 
 ## Install the Jeinn plugin
 
-The plugin includes `ai-usage`, `ai-cli-version`, `s-agent`, and `cclean`. The commands below fetch the current release from GitHub. Invoke cleanup with `$jeinn:cclean` in Codex or `/jeinn:cclean` in Claude Code and Antigravity CLI.
+The plugin includes `ai-usage`, `ai-cli-version`, `s-agent`, `cclean`, and `verify-pdf`. The commands below fetch the current release from GitHub. In Codex, use `$jeinn:cclean` or `$jeinn:verify-pdf`. In Claude Code and Antigravity CLI, use `/jeinn:cclean` or `/jeinn:verify-pdf`.
 
 ### Install in all available agent CLIs
 
@@ -103,8 +104,8 @@ are unavailable; each copy still contains everything needed to run and update.
 No link to the publisher's development checkout is needed.
 
 Without Node/npm, copy the entire `skills/<name>/` folder, including any supporting files,
-into the host's skill folder. Invoke `/ai-usage`, `/ai-cli-version`, `/s-agent`, or
-`/cclean`. In Codex, use `$` instead of `/`.
+into the host's skill folder. Invoke `/ai-usage`, `/ai-cli-version`, `/s-agent`,
+`/cclean`, or `/verify-pdf`. In Codex, use `$` instead of `/`.
 
 On a new machine, use that machine's Python, installed tools and signed-in
 accounts. Reports mark missing providers unavailable; S-Agent fetches its selected
@@ -117,8 +118,8 @@ If a skill does not appear after installation, start a new session/restart the h
 `ai-usage`, `ai-cli-version`, and `s-agent` check for updates when invoked as standalone
 skills, including manually copied installs. Settings outside the skill folder are preserved,
 and a failed update keeps or restores the old installation. Development checkouts are not
-overwritten. Update a standalone `cclean` through the skills installer or by refreshing
-your manual copy.
+overwritten. Update standalone `cclean` or `verify-pdf` through the skills installer or
+by refreshing your manual copy.
 
 Installer-managed copies can also be refreshed explicitly:
 
