@@ -35,6 +35,19 @@ Auto / Light / Dark 切換：
 
 插件包含 `ai-usage`、`ai-cli-version` 和 `s-agent`。下列指令會從 GitHub 下載目前發布的版本。
 
+### 一次安裝到電腦上可用的工具
+
+下載一次 [`install_jeinn.py`](https://raw.githubusercontent.com/Jeinn-co/agent-skills/main/scripts/install_jeinn.py)，用 Python 3.9 以上執行。
+
+```text
+Windows：      py -3 install_jeinn.py
+macOS／Linux： python3 install_jeinn.py
+```
+
+安裝器會找 PATH 上的 `codex`、`claude` 和 `agy`，透過各自的插件管理器安裝或更新 Jeinn。找不到的工具會跳過。某一套失敗時會回報原因，並繼續處理其他工具。要抓目前最新版，可再執行一次。
+
+只想裝一套時，請用下方對應的指令。從單一 marketplace 安裝只會作用在該工具。
+
 ### Codex
 
 ```bash

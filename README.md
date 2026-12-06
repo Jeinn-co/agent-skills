@@ -34,6 +34,19 @@ A real run, updating Claude Code after pressing **Update** on its row:
 
 The plugin includes `ai-usage`, `ai-cli-version`, and `s-agent`. The commands below fetch the current release from GitHub.
 
+### Install in all available agent CLIs
+
+Download [`install_jeinn.py`](https://raw.githubusercontent.com/Jeinn-co/agent-skills/main/scripts/install_jeinn.py) once. Run it with Python 3.9 or newer.
+
+```text
+Windows:      py -3 install_jeinn.py
+macOS/Linux:  python3 install_jeinn.py
+```
+
+The installer installs or refreshes Jeinn through each agent's own plugin manager. It detects `codex`, `claude`, and `agy` on PATH and skips missing CLIs. A failure in one tool is reported while the others continue. You can rerun the installer to fetch the current version from GitHub.
+
+To install in just one tool, use its instructions below. Installing through a marketplace applies to that tool.
+
 ### Codex
 
 ```bash
