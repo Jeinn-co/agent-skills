@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "jeinn",
-  "version": "0.2.1",
-  "description": "Report AI subscription usage, check CLI versions, and manage agent roles.",
+  "version": "0.3.0",
+  "description": "Report AI usage, check CLI versions, manage agent roles, and clean up tooling artifacts.",
   "author": {
     "name": "Jeinn"
   },
@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "Jeinn",
         "shortDescription": "AI tools and agent workflows",
-        "longDescription": "Report AI subscription usage, check AI CLI versions, and configure reviewer and security agent roles.",
+        "longDescription": "Report AI subscription usage, check AI CLI versions, configure reviewer and security agent roles, and preview untracked tooling artifacts for cleanup.",
         "developerName": "Jeinn",
         "category": "Productivity"
       }

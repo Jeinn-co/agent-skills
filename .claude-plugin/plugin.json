@@ -1,7 +1,7 @@
 {
   "name": "jeinn",
-  "version": "0.2.1",
-  "description": "Report AI subscription usage, check CLI versions, and manage agent roles.",
+  "version": "0.3.0",
+  "description": "Report AI usage, check CLI versions, manage agent roles, and clean up tooling artifacts.",
   "author": {
     "name": "Jeinn"
   },
