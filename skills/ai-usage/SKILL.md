@@ -3,7 +3,7 @@ name: ai-usage
 description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. Standalone copies update from GitHub before continuing. Use when the user runs /ai-usage (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
 metadata:
   author: Jeinn
-  version: "1.35.25"
+  version: "1.36.0"
 ---
 
 
