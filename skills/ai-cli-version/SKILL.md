@@ -1,13 +1,13 @@
 ---
 name: ai-cli-version
-description: Check whether the Claude Code, Codex, Grok Build, Muse Code and Antigravity CLIs are up to date, then update outdated CLIs from the HTML report's Update buttons (a y/Esc chat choice only for Markdown output or when the page cannot be served). `setup` chooses which CLIs to check. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-cli-version or /check-uu (with or without `setup`), or asks to check for updates, whether a CLI has a newer version, when a version was released or installed, "is my CLI up to date", or "when was this released", including equivalent requests in any language.
-compatibility: Requires Python 3.9+, permission to launch subprocesses, and internet access to registry.npmjs.org, api.github.com, raw.githubusercontent.com, codeload.github.com, api.meta.ai and the Antigravity CLI auto-updater (run.app). Each tool shown needs its CLI installed; missing tools are reported as not installed. npm and Node.js are not required. Tested on Windows and macOS; Linux is not yet tested.
+description: Check whether the Claude Code, Codex, Grok Build, Muse Code and Antigravity CLIs are up to date, inspect installed agent plugins for Claude Code, Codex, and Antigravity in the local AI Tool Updates HTML report, and run confirmed updates from the page (a y/Esc chat choice only for Markdown output or when the page cannot be served). `setup` chooses which CLIs to check. It automatically updates itself from GitHub before continuing. Use when the user runs /ai-cli-version or /check-uu (with or without `setup`), or asks to check for updates, whether a CLI has a newer version, when a version was released or installed, "is my CLI up to date", or "when was this released", including equivalent requests in any language.
+compatibility: Requires Python 3.9+, permission to launch subprocesses, and internet access to registry.npmjs.org, api.github.com, raw.githubusercontent.com, codeload.github.com, api.meta.ai and the Antigravity CLI auto-updater (run.app). Each tool shown needs its CLI installed; missing tools are reported as not installed (and skipped in the Agent Plugins tab). npm and Node.js are not required. Tested on Windows and macOS; Linux is not yet tested.
 metadata:
   author: Jeinn
   version: "1.18.12"
 ---
 
-# /ai-cli-version — CLI version and update check
+# /ai-cli-version — AI Tool Updates (CLI versions & Agent plugins)
 
 Launcher, from this skill's directory: `./run.sh` on macOS or Linux (`sh run.sh` if it
 is not executable); `py -3 run.py` on Windows (`python run.py` if `py` is missing).

@@ -1,9 +1,10 @@
-"""Render run.py's tab-separated check lines as one self-contained HTML page.
+"""Render run.py's check lines and plugin inventory as one self-contained HTML page.
 
-No external requests: the page only shows what run.py printed.
+No external requests: the page only shows what run.py and plugins.py collected.
 """
 import datetime
 import html
+import re
 import sys
 from pathlib import Path
 import json
@@ -70,12 +71,16 @@ def summary(lines, prompt=True):
     return out
 
 
-def logo(cli):
+def logo(cli, suffix=""):
     entry = LOGOS.get(cli)
     if not entry:
         return ""
+    svg = entry["svg"]
+    if suffix:
+        svg = re.sub(r'\bid="([^"]+)"', lambda m: 'id="%s%s"' % (m.group(1), suffix), svg)
+        svg = re.sub(r'url\(#([^)]+)\)', lambda m: 'url(#%s%s)' % (m.group(1), suffix), svg)
     cls = "logo logo-adaptive" if entry.get("adaptive") else "logo"
-    return '<svg class="%s" viewBox="0 0 24 24" aria-hidden="true">%s</svg>' % (cls, entry["svg"])
+    return '<svg class="%s" viewBox="0 0 24 24" aria-hidden="true">%s</svg>' % (cls, svg)
 
 
 # The cells of a row that is being checked; the served page also puts it into a row whose
@@ -127,7 +132,567 @@ def row_html(lines):
     return row(parse(lines)[2][0])
 
 
-def render(lines, now=None, loading=False):
+TREE_CATEGORIES = (
+    ("skills", "tree_skills"),
+    ("commands", "tree_commands"),
+    ("agents", "tree_agents"),
+    ("rules", "tree_rules"),
+    ("hooks", "tree_hooks"),
+    ("mcpServers", "tree_mcp"),
+)
+
+
+CHEVRON_SVG = (
+    '<svg class="acc-chev" viewBox="0 0 12 12" aria-hidden="true">'
+    '<path d="M4.25 2.5L7.75 6L4.25 9.5"/></svg>'
+)
+
+
+def _render_plugin_accordion(contents, panel_id, plugin_name):
+    """Return (summary_meta_html, chevron_btn_html, panel_row_html) for a plugin accordion."""
+    if not isinstance(contents, dict) or not contents:
+        return "", "", ""
+    summary_parts = []
+    sections = []
+    for key, i18n_key in TREE_CATEGORIES:
+        items = contents.get(key) or []
+        if not items:
+            continue
+        summary_parts.append("%d %s" % (len(items), bi(i18n_key)))
+        tags = "".join('<li class="acc-tag" title="%s">%s</li>' % (esc(item), esc(item)) for item in items)
+        more_toggle = (
+            '<label class="acc-more"><input type="checkbox" hidden>'
+            '<span class="acc-l-more">%s</span><span class="acc-l-less">%s</span></label>'
+            % (bi("acc_show_all", count=len(items)), bi("acc_show_less"))
+            if len(items) > 18
+            else ""
+        )
+        sections.append(
+            '<div class="acc-sec">'
+            '<div class="acc-sec-head"><span>%s</span>'
+            '<span class="acc-sec-count">%d</span></div>'
+            '<ul class="acc-tags">%s</ul>%s'
+            '</div>'
+            % (bi(i18n_key), len(items), tags, more_toggle)
+        )
+    if not sections:
+        return "", "", ""
+    meta_html = '<div class="acc-meta">%s</div>' % " · ".join(summary_parts)
+    btn_html = (
+        '<button type="button" class="acc-btn" aria-expanded="false" '
+        'aria-controls="%s" aria-label="Toggle %s contents">%s</button>'
+        % (esc(panel_id), esc(plugin_name), CHEVRON_SVG)
+    )
+    panel_row = (
+        '<tr class="acc-panel" id="%s" hidden>'
+        '<td colspan="5"><div class="acc-body">%s</div></td>'
+        '</tr>'
+        % (esc(panel_id), "".join(sections))
+    )
+    return meta_html, btn_html, panel_row
+
+
+def _plugin_reason(plugin):
+    code = plugin.get("reason_code") or ""
+    if not code:
+        return bi("plugins_not_updatable")
+    try:
+        return bi(code, detail=esc(plugin.get("reason_detail") or ""))
+    except KeyError:
+        return esc(code)
+
+
+def _dot(kind, label_key):
+    label = I18N.text(label_key)
+    return '<span class="dot %s" role="img" title="%s" aria-label="%s"></span>' % (kind, esc(label), esc(label))
+
+
+def _legend(items):
+    parts = [
+        '<span class="legend-item"><span class="dot %s" aria-hidden="true"></span><span>%s</span></span>'
+        % (kind, bi(key))
+        for kind, key in items
+    ]
+    return '<div class="legend" aria-label="Status legend">%s</div>' % "".join(parts)
+
+
+def _render_plugin_group(g, cross_index):
+    """Render one agent's plugin group card."""
+    agent = g["agent"]
+    g_plugins = g.get("plugins") or []
+    g_outdated = [
+        p for p in g_plugins if p.get("updatable") and p.get("update_status") == "update_available"
+    ]
+    if g.get("error"):
+        meta_text = '<span class="badge bad">%s</span>' % bi("check_failed")
+    elif g_outdated:
+        meta_text = bi("plugins_group_count", count=len(g_plugins), outdated=len(g_outdated))
+    else:
+        meta_text = bi("plugins_group_count_ok", count=len(g_plugins))
+    meta_parts = ['<span>%s</span>' % meta_text]
+    if g_outdated:
+        meta_parts.append(
+            '<button type="button" class="plg-up plg-group-up" data-agent="%s" hidden>%s</button>'
+            % (esc(agent), bi("plugins_update_group", count=len(g_outdated)))
+        )
+    head = (
+        '<div class="plugin-group-head">'
+        '<div class="plugin-group-title">%s%s</div>'
+        '<div class="plugin-group-meta">%s</div>'
+        '</div>'
+        % (logo(agent, "-plg"), esc(g.get("name") or NAMES.get(agent, agent)), "".join(meta_parts))
+    )
+
+    if g.get("error"):
+        body = '<div class="note" style="margin:12px;box-shadow:none">%s</div>' % bi(
+            "plugins_error", error=esc(g["error"])
+        )
+    elif not g_plugins:
+        body = '<div class="note" style="margin:12px;box-shadow:none">%s</div>' % bi("plugins_empty_group")
+    else:
+        tr_list = []
+        for idx, p in enumerate(g_plugins):
+            id_sub = (
+                '<div class="plugin-id">%s</div>' % esc(p["id"])
+                if p.get("id") and p["id"] != p.get("name")
+                else ""
+            )
+            disabled_pill = (
+                ' <span class="pill">%s</span>' % bi("plugins_disabled")
+                if not p.get("enabled")
+                else ""
+            )
+            scope_pill = (
+                '<div><span class="pill">%s</span></div>' % bi("plugins_scope", scope=esc(p["scope"]))
+                if p.get("scope")
+                else ""
+            )
+            up_status = p.get("update_status") or ("not_updatable" if not p.get("updatable") else "unknown")
+            latest_ver = p.get("latest_version")
+            repo_url = p.get("repo_url")
+            repo_link = (
+                '<div><a class="plugin-latest-link" href="%s/releases" target="_blank" rel="noopener">%s</a></div>'
+                % (esc(repo_url), bi("plugins_changelog"))
+                if repo_url
+                else ""
+            )
+            if latest_ver:
+                jump_badge = (
+                    ' <span class="badge bad">%s</span>' % bi("plugins_major_jump")
+                    if p.get("version_jump") == "major"
+                    else ""
+                )
+                latest_cell = '<b>%s</b>%s%s' % (esc(latest_ver), jump_badge, repo_link)
+            elif up_status == "check_failed":
+                err_note = esc(p.get("check_error") or "")
+                latest_cell = '<span class="badge bad">%s</span>%s%s' % (
+                    bi("plugins_check_failed"),
+                    '<div class="sub">%s</div>' % err_note if err_note else "",
+                    repo_link,
+                )
+            else:
+                latest_cell = '<span class="muted">—</span>' + repo_link
+
+            if p.get("updatable"):
+                if up_status == "update_available":
+                    action_cell = (
+                        '<div class="plugin-act-stack">'
+                        '<span class="badge up">%s</span>'
+                        '<button type="button" class="plg-up plg-row-up" data-plugin-key="%s" hidden>%s</button>'
+                        '<span class="plugin-static-cmd"><code>%s</code></span>'
+                        '</div>'
+                        % (bi("update_badge"), esc(p["key"]), bi("update"), esc(p.get("command_preview") or ""))
+                    )
+                elif up_status == "up_to_date":
+                    action_cell = _dot("ok", "up_to_date")
+                else:
+                    action_cell = (
+                        '<div class="plugin-act-stack">'
+                        '<button type="button" class="plg-up plg-row-up secondary" data-plugin-key="%s" hidden>%s</button>'
+                        '<span class="plugin-static-cmd"><code>%s</code></span>'
+                        '</div>'
+                        % (esc(p["key"]), bi("update"), esc(p.get("command_preview") or ""))
+                    )
+            else:
+                action_cell = '<div class="plugin-reason">%s</div>' % _plugin_reason(p)
+            panel_id = "acc-%s-%d" % (agent, idx)
+            pname = p.get("name") or p.get("id") or "?"
+            acc_meta, acc_btn, acc_panel = _render_plugin_accordion(p.get("contents"), panel_id, pname)
+            acc_attrs = (
+                ' class="acc-row" data-acc-target="%s" data-open="false"' % esc(panel_id)
+                if acc_panel
+                else ""
+            )
+            key_name = (p.get("short_name") or p.get("name") or "").lower()
+            others = [
+                "%s (%s)" % (NAMES.get(oa, oa), ov)
+                for oa, ov in cross_index.get(key_name, [])
+                if oa != agent
+            ]
+            multi_agent = "1" if others else "0"
+            also_html = (
+                '<div class="sub">%s</div>' % bi("plugins_also_in", others=esc(", ".join(others)))
+                if others
+                else ""
+            )
+            first_cell = (
+                '<div class="acc-head">%s<div><div class="plugin-name">%s%s</div>%s%s%s</div></div>'
+                % (acc_btn, esc(pname), disabled_pill, id_sub, acc_meta, also_html)
+                if acc_panel
+                else '<div class="plugin-name">%s%s</div>%s%s' % (esc(pname), disabled_pill, id_sub, also_html)
+            )
+            tr_list.append(
+                '<tr%s data-plugin-row="%s" data-plugin-agent="%s" data-updatable="%s" data-update-status="%s" data-multi-agent="%s">'
+                '<td>%s</td>'
+                '<td class="plugin-ver-cell"><b>%s</b></td>'
+                '<td>%s</td>'
+                '<td class="plugin-source">%s%s</td>'
+                '<td class="plugin-act-cell">%s</td>'
+                '</tr>%s'
+                % (
+                    acc_attrs,
+                    esc(p["key"]),
+                    esc(agent),
+                    "1" if p.get("updatable") else "0",
+                    esc(up_status),
+                    multi_agent,
+                    first_cell,
+                    esc(p.get("version") or "?"),
+                    latest_cell,
+                    esc(p.get("source") or "—"),
+                    scope_pill,
+                    action_cell,
+                    acc_panel,
+                )
+            )
+        body = (
+            '<div class="plugin-table-wrap"><table><thead><tr>'
+            '<th>%s</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th>'
+            '</tr></thead><tbody>%s</tbody></table></div>'
+            % (
+                bi("plugins_col_plugin"),
+                bi("plugins_col_version"),
+                bi("plugins_col_latest"),
+                bi("plugins_col_source"),
+                bi("plugins_col_action"),
+                "".join(tr_list),
+            )
+        )
+    return '<div class="plugin-group" data-agent="%s">%s%s</div>' % (esc(agent), head, body)
+
+
+def render_plugin_group_html(group):
+    """Render one standalone agent group card (used during progressive per-agent refresh)."""
+    return _render_plugin_group(group, {})
+
+
+def render_plugins_panel(plugins_data=None, loading=False):
+    """Render the Agent Plugins tab panel (grouped by agent) and embedded JSON payload."""
+    if loading or plugins_data is None:
+        return (
+            '<p class="summary muted">%s</p>'
+            '<div class="note"><div class="skel"></div></div>'
+            '<script type="application/json" id="plugins-data">{"groups":[],"skipped":[]}</script>'
+            % bi("plugins_checking")
+        )
+
+    groups = plugins_data.get("groups") or []
+    skipped = plugins_data.get("skipped") or []
+    total = sum(len(g.get("plugins") or []) for g in groups)
+    outdated = sum(
+        1
+        for g in groups
+        for p in (g.get("plugins") or [])
+        if p.get("updatable") and p.get("update_status") == "update_available"
+    )
+    errors = [g["name"] for g in groups if g.get("error")]
+
+    if not groups:
+        summary_html = '<p class="summary muted">%s</p>' % bi("plugins_none")
+    elif outdated:
+        summary_html = '<p class="summary up">%s</p>' % bi(
+            "plugins_summary",
+            agents=len(groups),
+            agent_suffix="" if len(groups) == 1 else "s",
+            total=total,
+            outdated=outdated,
+            outdated_suffix="" if outdated == 1 else "s",
+        )
+    else:
+        kind = "bad" if errors and not total else "ok"
+        summary_html = '<p class="summary %s">%s</p>' % (
+            kind,
+            bi(
+                "plugins_summary_all_current",
+                agents=len(groups),
+                agent_suffix="" if len(groups) == 1 else "s",
+                total=total,
+            ),
+        )
+
+    # Index same-named plugins across agents so each row can show cross-agent presence & version.
+    cross_index = {}
+    for g in groups:
+        g_agent = g["agent"]
+        for p in g.get("plugins") or []:
+            key_name = (p.get("short_name") or p.get("name") or "").lower()
+            if key_name:
+                cross_index.setdefault(key_name, []).append((g_agent, p.get("version") or "?"))
+
+    cards = [_render_plugin_group(g, cross_index) for g in groups]
+
+    skipped_html = ""
+    if skipped:
+        skipped_names = ", ".join(NAMES.get(a, a) for a in skipped)
+        skipped_html = '<div id="plugins-foot"><p class="foot">%s</p></div>' % bi(
+            "plugins_skipped_clis", names=esc(skipped_names)
+        )
+
+    view_bar = (
+        '<div class="view-bar" role="group" aria-label="Plugin view">'
+        '<button type="button" class="view-btn" data-plugin-view="all" aria-pressed="true">%s</button>'
+        '<button type="button" class="view-btn" data-plugin-view="outdated" aria-pressed="false">%s</button>'
+        '<button type="button" class="view-btn" data-plugin-view="shared" aria-pressed="false">%s</button>'
+        '</div>'
+        % (bi("plugins_view_all"), bi("plugins_view_outdated"), bi("plugins_view_shared"))
+    ) if groups else ""
+
+    legend_html = _legend([
+        ("ok", "legend_ok_skill"),
+        ("up", "legend_up"),
+        ("bad", "legend_bad"),
+    ]) if groups else ""
+
+    payload = json.dumps(plugins_data, ensure_ascii=False).replace("<", "\\u003c")
+    return (
+        summary_html
+        + view_bar
+        + legend_html
+        + '<div id="plugin-result-banner" class="plugin-result-banner" hidden></div>'
+        + '<div class="plugin-groups">'
+        + "".join(cards)
+        + '</div>'
+        + skipped_html
+        + '<script type="application/json" id="plugins-data">'
+        + payload
+        + '</script>'
+    )
+
+
+def render_skills_panel(skills_data=None, loading=False):
+    """Render the Standalone Skills tab panel."""
+    if loading or skills_data is None:
+        return (
+            '<p class="summary muted">%s</p>'
+            '<div class="note"><div class="skel"></div></div>'
+            % bi("skills_checking")
+        )
+    skills = skills_data.get("skills") or []
+    if not skills:
+        return (
+            '<p class="summary muted">%s</p>'
+            '<div id="skill-result-banner" class="plugin-result-banner" hidden></div>'
+            % bi("skills_empty")
+        )
+
+    total = len(skills)
+    github_count = sum(1 for s in skills if s.get("origin") == "github")
+    with_plugin = sum(1 for s in skills if s.get("has_upstream_plugin"))
+    outdated = sum(1 for s in skills if s.get("update_status") == "update_available")
+
+    if outdated:
+        summary_html = '<p class="summary up">%s</p>' % bi(
+            "skills_summary_outdated",
+            total=total,
+            outdated=outdated,
+            outdated_suffix="" if outdated == 1 else "s",
+            with_plugin=with_plugin,
+        )
+    else:
+        summary_html = '<p class="summary ok">%s</p>' % bi(
+            "skills_summary",
+            total=total,
+            github=github_count,
+            with_plugin=with_plugin,
+        )
+
+    shared_rows = []
+    separate_rows = []
+    for s in skills:
+        key = s.get("key") or s["name"]
+        ver_sub = '<div class="plugin-id">v%s</div>' % esc(s["version"]) if s.get("version") else ""
+        mode = s.get("install_mode") or "unlinked"
+        agents = s.get("agents") or []
+        linked = [NAMES.get(a, a) for a in (s.get("linked_agents") or [])]
+        separate = [NAMES.get(a, a) for a in (s.get("separate_agents") or [])]
+        primary_key = s.get("primary")
+        primary_name = (
+            bi("skills_shared_hub")
+            if primary_key == "shared"
+            else esc(NAMES.get(primary_key, primary_key))
+            if primary_key
+            else ""
+        )
+
+        lines = []
+        if mode in ("shared", "shared_all"):
+            if primary_name:
+                lines.append('<div>%s</div>' % bi("skills_primary_label", primary=primary_name))
+            if linked:
+                lines.append('<div class="sub">%s</div>' % bi("skills_link_label", agents=esc(", ".join(linked))))
+        elif mode == "shared_direct":
+            lines.append('<div>%s</div>' % bi("skills_primary_label", primary=bi("skills_shared_hub")))
+            lines.append('<div class="sub">%s</div>' % bi("skills_mode_shared_direct"))
+        elif mode == "separate":
+            if separate:
+                lines.append('<div>%s</div>' % bi("skills_separate_label", agents=esc(", ".join(separate))))
+        elif mode == "mixed":
+            if primary_name:
+                lines.append('<div>%s</div>' % bi("skills_primary_label", primary=primary_name))
+            if linked:
+                lines.append('<div class="sub">%s</div>' % bi("skills_link_label", agents=esc(", ".join(linked))))
+            if separate:
+                lines.append('<div class="sub">%s</div>' % bi("skills_separate_label", agents=esc(", ".join(separate))))
+        agents_html = "".join(lines)
+
+        if s.get("repo_url"):
+            source_html = '<a href="%s" target="_blank" rel="noopener">GitHub: %s</a>' % (
+                esc(s["repo_url"]),
+                esc(s.get("repo") or ""),
+            )
+        else:
+            source_html = '<span class="muted">%s</span>' % bi("skills_local_source")
+
+        if s.get("has_upstream_plugin"):
+            plats = [NAMES.get(p, p) for p in (s.get("upstream_plugins") or [])]
+            plat_pills = "".join('<span class="pill">%s</span>' % esc(pl) for pl in plats)
+            upstream_html = (
+                '<span class="badge up">%s</span>'
+                '<div class="agent-pills" style="margin-top:5px">%s</div>'
+                % (bi("skills_has_plugin"), plat_pills)
+            )
+        elif s.get("origin") == "github":
+            upstream_html = '<span class="muted">%s</span>' % bi("skills_standalone_only")
+        else:
+            upstream_html = '<span class="muted">—</span>'
+
+        st = s.get("update_status") or "local"
+        if st == "update_available":
+            btn = (
+                '<button type="button" class="plg-up skl-row-up" data-skill-key="%s" hidden>%s</button>'
+                '<span class="plugin-static-cmd"><code>%s</code></span>'
+                % (esc(key), bi("update"), esc(s.get("command_preview") or ""))
+                if s.get("updatable")
+                else ""
+            )
+            diff_note = (
+                '<div class="sub">%s → %s</div>' % (esc(s.get("version") or "?"), esc(s.get("latest_version") or "?"))
+                if s.get("latest_version") and not (
+                    s.get("remote_hash") and s["remote_hash"] != s.get("folder_hash")
+                    and s["latest_version"] == s.get("version")
+                )
+                else '<div class="sub">%s</div>' % bi("skills_remote_changed")
+            )
+            status_html = (
+                '<div class="plugin-act-stack"><span class="badge up">%s</span>%s</div>%s'
+                % (bi("update_badge"), btn, diff_note)
+            )
+        elif st == "up_to_date":
+            status_html = _dot("ok", "up_to_date")
+        elif st == "tracked":
+            status_html = _dot("muted", "skills_tracked")
+        else:
+            status_html = _dot("muted", "skills_local_badge")
+
+        needs_attention = "1" if (st == "update_available" or s.get("has_upstream_plugin")) else "0"
+        search_blob = " ".join(
+            [
+                s["name"],
+                s.get("repo") or "",
+                mode,
+                " ".join(NAMES.get(a, a) for a in agents),
+            ]
+        ).lower()
+        row_html = (
+            '<tr data-skill-row="%s" data-skill-search="%s" data-skill-attention="%s">'
+            '<td class="skill-name-cell"><div class="plugin-name">%s</div>%s</td>'
+            '<td>%s</td>'
+            '<td class="plugin-source">%s</td>'
+            '<td>%s</td>'
+            '<td class="skill-act-cell">%s</td>'
+            '</tr>'
+            % (esc(key), esc(search_blob), needs_attention, esc(s["name"]), ver_sub, agents_html, source_html, upstream_html, status_html)
+        )
+        if mode in ("shared", "shared_all", "shared_direct", "mixed"):
+            shared_rows.append(row_html)
+        else:
+            separate_rows.append(row_html)
+
+    def section_card(title_key, row_list):
+        head = (
+            '<div class="plugin-group-head">'
+            '<div class="plugin-group-title">%s</div>'
+            '<div class="plugin-group-meta">%d</div>'
+            '</div>'
+            % (bi(title_key), len(row_list))
+        )
+        if not row_list:
+            body = '<div class="note" style="margin:12px;box-shadow:none">%s</div>' % bi("skills_section_empty")
+        else:
+            body = (
+                '<div class="plugin-table-wrap"><table><thead><tr>'
+                '<th>%s</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th>'
+                '</tr></thead><tbody>%s</tbody></table></div>'
+                % (
+                    bi("skills_col_skill"),
+                    bi("skills_col_agents"),
+                    bi("skills_col_source"),
+                    bi("skills_col_upstream"),
+                    bi("skills_col_status"),
+                    "".join(row_list),
+                )
+            )
+        return '<div class="plugin-group">%s%s</div>' % (head, body)
+
+    filter_bar = (
+        '<div class="skills-bar">'
+        '<input type="search" id="skills-search" class="skills-search" placeholder="%s" aria-label="%s">'
+        '<label class="skills-chk"><input type="checkbox" id="skills-attention"><span>%s</span></label>'
+        '<span class="skills-match" id="skills-match" aria-live="polite">%d / %d</span>'
+        '</div>'
+        % (
+            esc(I18N.text("skills_search_placeholder")),
+            esc(I18N.text("skills_search_placeholder")),
+            bi("skills_filter_attention"),
+            total,
+            total,
+        )
+    )
+    section_blocks = []
+    if shared_rows:
+        section_blocks.append(section_card("skills_section_shared", shared_rows))
+    if separate_rows:
+        section_blocks.append(section_card("skills_section_separate", separate_rows))
+    groups_html = '<div class="plugin-groups">' + "".join(section_blocks) + '</div>'
+    legend_html = _legend([
+        ("ok", "legend_ok_skill"),
+        ("up", "legend_up"),
+        ("muted", "legend_muted_skill"),
+    ])
+    payload = json.dumps(skills_data, ensure_ascii=False).replace("<", "\\u003c")
+    return (
+        summary_html
+        + '<div id="skill-result-banner" class="plugin-result-banner" hidden></div>'
+        + filter_bar
+        + legend_html
+        + groups_html
+        + '<script type="application/json" id="skills-data">'
+        + payload
+        + '</script>'
+    )
+
+
+def render(lines, now=None, loading=False, plugins_data=None, skills_data=None):
     """The whole page; `loading` shows every tool's row as a skeleton."""
     now = now or datetime.datetime.now()
     version, skipped, rows = parse(lines)
@@ -141,18 +706,29 @@ def render(lines, now=None, loading=False):
     if failed:
         parts.append(bi("checks_failed", names=esc(", ".join(failed))))
     if loading:
-        summary = '<p class="summary muted">%s</p>' % bi('checking_versions')
+        summary_html = '<p class="summary muted">%s</p>' % bi('checking_versions')
     else:
         kind = "up" if outdated else "bad" if failed else "ok"
-        summary = '<p class="summary %s">%s</p>' % (kind, " · ".join(parts) or bi("all_up_to_date"))
+        summary_html = '<p class="summary %s">%s</p>' % (kind, " · ".join(parts) or bi("all_up_to_date"))
     grok = not loading and any(r["name"] == "grok" and "note" not in r for r in rows)
     foot = '<p class="foot">%s</p>' % bi('grok_release_note') if grok else ''
     skip = '<p class="foot">%s %s</p>' % (bi('not_checked_label'), esc(', '.join(skipped))) if skipped else ''
+    plugins_panel = render_plugins_panel(plugins_data, loading=loading and plugins_data is None)
+    plugins_count = ""
+    if isinstance(plugins_data, dict):
+        count = sum(len(g.get("plugins") or []) for g in (plugins_data.get("groups") or []))
+        plugins_count = str(count)
+    skills_panel = render_skills_panel(skills_data, loading=loading and skills_data is None)
+    skills_count = ""
+    if isinstance(skills_data, dict):
+        skills_count = str(len(skills_data.get("skills") or []))
     page = I18N.template(PAGE)
     for key, value in (("time", esc(now.strftime("%m-%d %H:%M"))), ("version", esc(version)),
-                       ("rows", body), ("summary", summary), ("foot", foot),
-                       ("skipped", skip), ("compare", esc(COMPARE)), ("dark", DARK),
-                       ("language_button", I18N.language_button),
+                       ("rows", body), ("summary", summary_html), ("foot", foot),
+                       ("skipped", skip), ("plugins_panel", plugins_panel),
+                       ("plugins_count", plugins_count), ("skills_panel", skills_panel),
+                       ("skills_count", skills_count), ("compare", esc(COMPARE)),
+                       ("dark", DARK), ("language_button", I18N.language_button),
                        ("lang_head", I18N.head()), ("lang_script", I18N.language_script())):
         page = page.replace("@@%s@@" % key, value)
     return page

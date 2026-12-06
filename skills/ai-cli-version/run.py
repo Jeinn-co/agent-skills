@@ -30,6 +30,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _proc import CLAUDE_DIR, CODEX_DIR, HOME, run_cmd, stop_tree, which_argv
 from skill_runtime import server_identity, server_owned_by, skill_version
 from skill_update import check_skill_update
 
@@ -41,14 +42,9 @@ TIMEOUT = float(os.environ.get("AI_CLI_VERSION_TIMEOUT") or 20)
 # Per-check budget on the page: each row checks on its own, so a slow tool only keeps
 # its own skeleton up and can be given longer than the chat report's 20 s.
 PAGE_TIMEOUT = 90
-HOME = os.path.expanduser("~")
-# Both CLIs let the user move their home directory; the installers honour these variables.
-CLAUDE_DIR = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
-CODEX_DIR = os.environ.get("CODEX_HOME") or os.path.join(HOME, ".codex")
 # npm extracts package files with a fixed 1985 timestamp; anything this old is not an
 # install time.
 OLDEST_PLAUSIBLE_YEAR = 2015
-_SHIM = (".cmd", ".bat")
 
 
 def stdout_utf8():
@@ -59,14 +55,8 @@ def stdout_utf8():
             pass  # not a TextIOWrapper; nothing to fix
 
 
-def argv(name, *args):
-    """Argument list that launches `name` on this OS, or None if it is not installed."""
-    path = shutil.which(name)
-    if not path:
-        return None
-    if os.name == "nt" and os.path.splitext(path)[1].lower() in _SHIM:
-        return ["cmd", "/c", path, *args]
-    return [path, *args]
+# Argument list that launches `name` on this OS, or None if it is not installed.
+argv = which_argv
 
 
 def run(cmd, env=None):
@@ -453,24 +443,6 @@ def set_tools(arg):
     return picked
 
 
-def stop_tree(proc):
-    """Stop a child started with start_new_session (POSIX) and every process under it."""
-    if os.name == "nt":
-        try:
-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           timeout=3)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-    else:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-    proc.kill()
-    proc.wait()
-
-
 def check_tool(name, timeout=TIMEOUT):
     """Isolate each check so its total deadline can stop CLI descendants too."""
     kwargs = {"start_new_session": True} if os.name != "nt" else {}
@@ -545,9 +517,6 @@ def update_cmd_of(row):
                  if part.startswith("update_cmd=")), "")
 
 
-ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
-
-
 def run_update(name, on_line=lambda line: None):
     """Run `name`'s updater when a fresh check still offers an update. Each output line
     goes to on_line as it arrives, so the page can show which step the updater is on."""
@@ -568,41 +537,9 @@ def run_update(name, on_line=lambda line: None):
 
 
 def run_step(args, extra, on_line):
-    """Run one updater command, streaming its lines to on_line."""
-    env = dict(os.environ, **extra)
-    if os.name == "nt":
-        # Windows' own tar first: Git's GNU tar on PATH makes the Codex installer fail.
-        system32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
-        env["PATH"] = system32 + os.pathsep + env.get("PATH", "")
-    kwargs = {"start_new_session": True} if os.name != "nt" else {}
-    proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
-                            env=env, **kwargs)
-    timed_out = threading.Event()
-
-    def give_up():
-        timed_out.set()
-        stop_tree(proc)
-
-    timer = threading.Timer(UPDATE_TIMEOUT, give_up)
-    timer.start()
-    last = ""
-    try:
-        # Text mode splits on "\r" too, so installers' redrawn progress lines arrive one by one.
-        for line in proc.stdout:
-            line = ANSI.sub("", line).strip()
-            if line:
-                last = line[:300]
-                on_line(last)
-        proc.wait()
-    finally:
-        timer.cancel()
-        proc.stdout.close()
-    if timed_out.is_set():
-        return {"ok": False, "error": "timed out after %ds" % UPDATE_TIMEOUT}
-    if proc.returncode:
-        return {"ok": False, "error": last or "exit %d" % proc.returncode}
-    return {"ok": True, "output": last}
+    """Run one updater command, streaming its lines to on_line. On Windows, System32
+    goes first on PATH: Git's GNU tar on PATH makes the Codex installer fail."""
+    return run_cmd(args, UPDATE_TIMEOUT, extra_env=extra, on_line=on_line)
 
 
 def ping():
@@ -678,6 +615,8 @@ def start_server():
 
 # The check's raw lines behind the report, so the server can redraw one tool's row.
 LINES = PAGE + ".lines"
+PLUGINS_FILE = PAGE + ".plugins.json"
+SKILLS_FILE = PAGE + ".skills.json"
 
 
 def write_atomic(path, text):
@@ -700,16 +639,63 @@ def write_atomic(path, text):
             os.remove(tmp)
 
 
-def write_page(html, lines):
+def write_page(html, lines, plugins_data=None, skills_data=None):
     write_atomic(LINES, json.dumps(lines))
+    if plugins_data is not None:
+        write_atomic(PLUGINS_FILE, json.dumps(plugins_data, ensure_ascii=False))
+    if skills_data is not None:
+        write_atomic(SKILLS_FILE, json.dumps(skills_data, ensure_ascii=False))
     write_atomic(PAGE, html)
+
+
+def _saved_dict(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def saved_plugins():
+    """The last captured plugin inventory, or None when none is saved yet."""
+    return _saved_dict(PLUGINS_FILE)
+
+
+def saved_skills():
+    """The last captured standalone skills inventory, or None when none is saved yet."""
+    return _saved_dict(SKILLS_FILE)
+
+
+def persist_report(plugins_data=None, skills_data=None):
+    """Save new plugin and/or skills inventory. When the check lines behind the report
+    exist, the report page is re-rendered with it too; otherwise only the data is saved."""
+    import html_report
+    lines = saved_lines()
+    if lines:
+        page = html_report.render(
+            lines,
+            plugins_data=saved_plugins() if plugins_data is None else plugins_data,
+            skills_data=saved_skills() if skills_data is None else skills_data,
+        )
+        write_page(page, lines, plugins_data=plugins_data, skills_data=skills_data)
+        return
+    if plugins_data is not None:
+        write_atomic(PLUGINS_FILE, json.dumps(plugins_data, ensure_ascii=False))
+    if skills_data is not None:
+        write_atomic(SKILLS_FILE, json.dumps(skills_data, ensure_ascii=False))
 
 
 def skeleton():
     """The report with a loading row for every selected tool."""
     import html_report
     tools = selected_tools()
-    return html_report.render(head_lines(tools) + ["%s\tchecking" % name for name in tools], loading=True)
+    return html_report.render(
+        head_lines(tools) + ["%s\tchecking" % name for name in tools],
+        loading=True,
+        plugins_data=saved_plugins(),
+        skills_data=saved_skills(),
+    )
 
 
 def written_ms():
@@ -749,7 +735,7 @@ def saved_page():
     lines = ['### ai-cli-version ' + VERSION if line.startswith('### ai-cli-version ') else line
              for line in lines]
     captured_at = datetime.datetime.fromtimestamp(os.path.getmtime(LINES))
-    return html_report.render(lines, now=captured_at)
+    return html_report.render(lines, now=captured_at, plugins_data=saved_plugins(), skills_data=saved_skills())
 
 
 def serve():
@@ -763,6 +749,13 @@ def serve():
 
     sys.path.insert(0, HERE)
     import html_report
+    import plugins as plugin_mod
+    import standalone_skills as skills_mod
+
+    def plugin_count(data):
+        if not isinstance(data, dict):
+            return 0
+        return sum(len(g.get("plugins") or []) for g in (data.get("groups") or []))
 
     def tool_of(line):
         return line.split("\t", 1)[0] if isinstance(line, str) and "\t" in line else None
@@ -777,7 +770,7 @@ def serve():
             return None
         at = next(i for i, line in enumerate(lines) if tool_of(line) == name)
         lines = kept[:at] + fresh + kept[at:]
-        page = html_report.render(lines)
+        page = html_report.render(lines, plugins_data=saved_plugins(), skills_data=saved_skills())
         write_page(page, lines)
         return page
 
@@ -794,6 +787,131 @@ def serve():
                 new.setdefault(tool_of(line), []).append(line)
         by_tool.update(new)
         return head_lines(tools) + [line for name in tools for line in by_tool.get(name, [])]
+
+    # Plugin and skills inventories share one flow: read (refresh) or update, then save
+    # and answer with the re-rendered panel.
+    INVENTORIES = {
+        "plugins": {
+            "load": plugin_mod.list_all_plugins,
+            "saved": saved_plugins,
+            "empty": lambda: {"groups": [], "skipped": []},
+            "update": plugin_mod.run_plugin_updates,
+            "scopes": plugin_mod.PLUGIN_AGENTS,
+            "progress_tag": "__plugins__",
+            "first_line": "reading installed plugins",
+            "render": html_report.render_plugins_panel,
+            "count": plugin_count,
+        },
+        "skills": {
+            "load": skills_mod.scan_standalone_skills,
+            "saved": saved_skills,
+            "empty": lambda: {"skills": []},
+            "update": skills_mod.run_skill_updates,
+            "scopes": ("skills",),
+            "progress_tag": "__skills__",
+            "first_line": "reading standalone skills",
+            "render": html_report.render_skills_panel,
+            "count": lambda data: len(data.get("skills") or []),
+        },
+    }
+    # Start generations are per scope so agents can refresh in parallel. Revisions
+    # order the published inventory snapshots, independently of when reads started.
+    generations = {kind: {} for kind in INVENTORIES}
+    revisions = dict.fromkeys(INVENTORIES, 0)
+
+    def begin(kind, scopes):
+        latest = generations[kind]
+        generation = max(latest.values(), default=0) + 1
+        latest.update(dict.fromkeys(scopes, generation))
+        return generation
+
+    def current(kind):
+        inv = INVENTORIES[kind]
+        return inv["saved"]() or inv["empty"]()
+
+    def save(kind, data):
+        persist_report(**{kind + "_data": data})
+        revisions[kind] += 1
+
+    def answer(kind, data, **extra):
+        """Response for the page; call under refresh_lock so html and revision agree."""
+        inv = INVENTORIES[kind]
+        return {kind: data, "html": inv["render"](data), "count": inv["count"](data),
+                "written": written_ms(), "revision": revisions[kind], **extra}
+
+    def refresh_inventory(kind, agent=None):
+        """Publish results only for scopes that still own this refresh's generation."""
+        inv = INVENTORIES[kind]
+        scopes = (agent,) if agent else inv["scopes"]
+        with refresh_lock:
+            generation = begin(kind, scopes)
+        error = ""
+        try:
+            fresh = inv["load"](agents=scopes) if agent else inv["load"]()
+        except Exception as exc:  # noqa: BLE001
+            error = str(exc) or type(exc).__name__
+        with refresh_lock:
+            active = [scope for scope in scopes if generations[kind][scope] == generation]
+            data = current(kind)
+            if active and not error:
+                if agent or len(active) < len(scopes):
+                    groups = {g["agent"]: g for g in fresh["groups"]}
+                    for scope in active:
+                        data = with_plugin_group(data, scope, groups.get(scope))
+                else:
+                    data = fresh
+                save(kind, data)
+            extra = {"stale": not active, "error": error if active else ""}
+            if agent:
+                group = next((g for g in data["groups"] if g["agent"] == agent), None)
+                extra.update(agent=agent, group=group,
+                             group_html=html_report.render_plugin_group_html(group) if group else "")
+            return answer(kind, data, **extra)
+
+    def with_plugin_group(data, agent, group):
+        """`data` with `agent`'s group replaced, or the agent marked skipped when None."""
+        by_agent = {g["agent"]: g for g in (data.get("groups") or [])}
+        skipped = set(data.get("skipped") or [])
+        if group is None:
+            by_agent.pop(agent, None)
+            skipped.add(agent)
+        else:
+            by_agent[agent] = group
+            skipped.discard(agent)
+        agents = plugin_mod.PLUGIN_AGENTS
+        return {"groups": [by_agent[a] for a in agents if a in by_agent],
+                "skipped": [a for a in agents if a in skipped]}
+
+    def update_inventory(kind, items, fingerprints):
+        """Run user-confirmed updates one batch at a time and save the re-read inventory.
+        Any failure, even an unexpected exception, still answers with results."""
+        inv = INVENTORIES[kind]
+        tag = inv["progress_tag"]
+        with refresh_lock:
+            begin(kind, inv["scopes"])
+            progress["active"] = (tag, inv["first_line"])
+
+            def on_line(line):
+                progress["active"] = (tag, line)
+            try:
+                try:
+                    result = inv["update"](items, on_line, fingerprints=fingerprints)
+                except Exception as exc:  # noqa: BLE001
+                    result = {"ok": False, "error": str(exc) or type(exc).__name__, "results": []}
+                data = result.get(kind)
+                try:
+                    if not data:
+                        data = inv["load"]()
+                    save(kind, data)
+                except Exception as exc:  # noqa: BLE001
+                    data = current(kind)
+                    result["ok"] = False
+                    if not result.get("error"):
+                        result["error"] = str(exc) or type(exc).__name__
+                return answer(kind, data, ok=bool(result.get("ok")), error=result.get("error", ""),
+                              results=result.get("results", []), selected_count=len(items))
+            finally:
+                progress["active"] = ("", "")
 
     class Handler(BaseHTTPRequestHandler):
         def local(self):
@@ -832,7 +950,7 @@ def serve():
             if not self.local():
                 return
             path, _, query = self.path.partition("?")
-            if (path not in ("/row", "/finish", "/update")
+            if (path not in ("/row", "/finish", "/update", "/plugins/refresh", "/plugins/update", "/skills/refresh", "/skills/update")
                     or self.headers.get("X-AI-CLI-Version") != "1"):
                 self.send_error(404)
                 return
@@ -876,10 +994,25 @@ def serve():
                          if line.strip()] or ["%s\tcheck failed (no result)" % name]
                 self.send_json({"lines": lines, "html": html_report.row_html(lines)})
                 return
+            if path == "/plugins/refresh":
+                agent = body.get("agent")
+                self.send_json(refresh_inventory("plugins", agent if agent in plugin_mod.PLUGIN_AGENTS else None))
+                return
+            if path == "/skills/refresh":
+                self.send_json(refresh_inventory("skills"))
+                return
+            if path in ("/plugins/update", "/skills/update"):
+                kind = path.split("/")[1]
+                items = body.get("keys")
+                if not isinstance(items, list) or not items:
+                    self.send_error(400)
+                    return
+                self.send_json(update_inventory(kind, items, body.get("fingerprints")))
+                return
             fresh = body.get("lines")  # /finish: save what the page checked
             with refresh_lock:
                 lines = merged(fresh if isinstance(fresh, list) else [])
-                page = html_report.render(lines)
+                page = html_report.render(lines, plugins_data=saved_plugins(), skills_data=saved_skills())
                 write_page(page, lines)
             self.send_json({"page": page, "written": written_ms()})
 
@@ -961,21 +1094,40 @@ def main():
     tools = selected_tools()
     lines = head_lines(tools)
     print(chr(10).join(lines), flush=True)
-    with ThreadPoolExecutor(max_workers=len(tools)) as pool:
+    want_html = output_format() == "html"
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import html_report
+    plugins_data = None
+    skills_data = None
+    with ThreadPoolExecutor(max_workers=len(tools) + (2 if want_html else 0)) as pool:
         # Submit every selected check before collecting; keep the report's tool order.
         results = [pool.submit(check_tool, name) for name in tools]
+        plugin_future = None
+        skills_future = None
+        if want_html:
+            import plugins as plugin_mod
+            import standalone_skills as skills_mod
+            plugin_future = pool.submit(plugin_mod.list_all_plugins)
+            skills_future = pool.submit(skills_mod.scan_standalone_skills)
         for result in results:
             text = result.result()
             lines.extend(text.splitlines())
             print(text, end="", flush=True)
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import html_report
-    if output_format() != "html":
+        if plugin_future is not None:
+            plugins_data = plugin_future.result()
+        if skills_future is not None:
+            skills_data = skills_future.result()
+    if not want_html:
         print("### SUMMARY")
         print(chr(10).join(html_report.summary(lines)), flush=True)
         return
     import webbrowser
-    write_page(html_report.render(lines), lines)
+    write_page(
+        html_report.render(lines, plugins_data=plugins_data, skills_data=skills_data),
+        lines,
+        plugins_data=plugins_data,
+        skills_data=skills_data,
+    )
     # Prefer the local server, whose page has Update and Refresh buttons; fall back to the file.
     note = ""
     holder = take_over(ping())
