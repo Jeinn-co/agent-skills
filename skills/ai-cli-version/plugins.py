@@ -119,17 +119,17 @@ def _version_from_github(client, repo, ref, plugin_name, subpath="", _seen=None,
     marketplaces that point at each other from recursing forever.
     """
     seen = _seen if _seen is not None else set()
-    where = (repo, ref or "HEAD", subpath)
+    where = (repo.lower(), ref or "HEAD", subpath)
     if where in seen or _depth > MAX_SOURCE_DEPTH:
         return None, "marketplace source loop or too deep"
     seen.add(where)
     last_err = None
 
-    def version_in(prefix):
+    def version_in(prefix, target_ref=ref):
         nonlocal last_err
         prefix = prefix.strip("/")
         for rel in MANIFEST_CANDIDATES:
-            data, err = client.fetch_json(repo, f"{prefix}/{rel}" if prefix else rel, ref)
+            data, err = client.fetch_json(repo, f"{prefix}/{rel}" if prefix else rel, target_ref)
             last_err = err or last_err
             ver = _manifest_version(data)
             if ver:
@@ -154,9 +154,16 @@ def _version_from_github(client, repo, ref, plugin_name, subpath="", _seen=None,
             elif isinstance(src, dict):
                 sub_repo = github_slug(src.get("url") or src.get("repo") or "")
                 if sub_repo:
+                    sub_ref = src.get("ref") or "HEAD"
+                    sub_path = str(src.get("path") or "").strip("/")
+                    if sub_repo.lower() == repo.lower():
+                        ver = version_in(sub_path, sub_ref)
+                        if ver:
+                            return ver, None
+                        continue
                     return _version_from_github(
-                        client, sub_repo, src.get("ref") or "HEAD", plugin_name,
-                        str(src.get("path") or "").strip("/"), seen, _depth + 1,
+                        client, sub_repo, sub_ref, plugin_name,
+                        sub_path, seen, _depth + 1,
                     )
 
     ver = version_in(subpath)
