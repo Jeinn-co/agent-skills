@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import portable
-from skill_runtime import server_identity, server_owned_by
+from skill_runtime import report_token, server_identity, server_owned_by, spawn_report_server
 from skill_update import check_skill_update
 
 portable.stdout_utf8()
@@ -148,7 +148,8 @@ PING = server_identity("ai-usage", portable.VERSION, HERE)
 # skeleton cards under the header and fetches each provider with its own request, so
 # every card fills in as soon as its CLI answers.
 SERVE_CSS = (Path(__file__).resolve().parent / 'assets/toolbar.css').read_text(encoding="utf-8")
-SHELL = (Path(__file__).resolve().parent / 'assets/report.js').read_text(encoding="utf-8")
+SHELL = "\n".join((HERE / "assets" / asset).read_text(encoding="utf-8")
+                  for asset in ("report-reload.js", "report.js"))
 
 
 def serve_page(page, empty=False):
@@ -159,6 +160,7 @@ def serve_page(page, empty=False):
     page = page.replace(html_report.I18N.language_button, html_report.I18N.toolbar(), 1)
     page = page.replace("</head>", "<style>%s</style></head>" % SERVE_CSS, 1)
     script = SHELL.replace("__GLOBE__", json.dumps(html_report.I18N.globe)).replace("__SKELETON__", json.dumps(html_report.SKELETON))
+    script = script.replace("__REPORT_TOKEN__", json.dumps(report_token(PING)))
     page = page.replace("</body>", "<script>%s</script></body>" % script, 1)
     return page.replace("<html", '<html data-empty="1"', 1) if empty else page
 
@@ -213,18 +215,8 @@ def take_over(holder):
 
 def start_server():
     """Start `--serve` detached so it outlives this run; True once it answers."""
-    args = [sys.executable, str(HERE / "run.py"), "--serve", "--no-open"]
-    quiet = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                 stderr=subprocess.DEVNULL, close_fds=True)
     try:
-        if os.name == "nt":
-            # CREATE_NO_WINDOW (not DETACHED_PROCESS): the server keeps a hidden console
-            # its CLI children share; with no console each child opens its own window.
-            # If breakaway fails, use the static report. A child left in the host's
-            # job can answer /ping and still be killed when the command ends.
-            subprocess.Popen(args, creationflags=0x08000000 | 0x01000000, **quiet)
-        else:
-            subprocess.Popen(args, start_new_session=True, **quiet)
+        spawn_report_server(HERE / "run.py")
     except OSError:
         return False
     for _ in range(30):
@@ -438,6 +430,8 @@ if "--serve" in sys.argv:
                 return
             if path == "/ping":
                 self.reply(PING, "text/plain; charset=utf-8")
+            elif path == "/report-token":
+                self.reply(report_token(PING).encode("ascii"), "text/plain; charset=utf-8")
             elif path == "/":
                 try:
                     page, empty = saved_page(), False

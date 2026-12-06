@@ -31,7 +31,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _proc import CLAUDE_DIR, CODEX_DIR, HOME, run_cmd, stop_tree, which_argv
-from skill_runtime import server_identity, server_owned_by, skill_version
+from skill_runtime import (report_source_state, report_token, server_identity, server_owned_by,
+                           skill_version, spawn_report_server)
 from skill_update import check_skill_update
 
 VERSION = skill_version(Path(__file__).resolve().parent)
@@ -469,6 +470,7 @@ def check_tool(name, timeout=TIMEOUT):
 # server; one above ai-usage's 47821.
 SERVE_PORT = 47822
 SERVE_URL = "http://127.0.0.1:%d/" % SERVE_PORT
+USAGE_URL = "http://127.0.0.1:47821/"
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(tempfile.gettempdir(), "ai-cli-version", "report.html")
 # /ping answer: version and location, so a server left from an older or moved copy of
@@ -478,7 +480,8 @@ PING = server_identity("ai-cli-version", VERSION, HERE)
 # next to the language switch (no iframe). Refresh shows skeleton rows under the header and
 # checks each tool with its own request, so every row fills in as soon as its tool answers.
 SERVE_CSS = (Path(__file__).resolve().parent / 'assets/toolbar.css').read_text(encoding="utf-8")
-SHELL = (Path(__file__).resolve().parent / 'assets/report.js').read_text(encoding="utf-8")
+SHELL = "\n".join((Path(HERE) / "assets" / asset).read_text(encoding="utf-8")
+                  for asset in ("report-reload.js", "report.js"))
 
 
 def serve_page(page, empty=False):
@@ -489,6 +492,7 @@ def serve_page(page, empty=False):
     page = page.replace(html_report.I18N.language_button, html_report.I18N.toolbar('<button type="button" class="lang" id="all" hidden></button>'), 1)
     page = page.replace("</head>", "<style>%s</style></head>" % SERVE_CSS, 1)
     script = SHELL.replace("__GLOBE__", json.dumps(html_report.I18N.globe)).replace("__SKELETON__", json.dumps(html_report.SKELETON)).replace("__VERSION__", VERSION)
+    script = script.replace("__REPORT_TOKEN__", json.dumps(report_token(PING)))
     page = page.replace("</body>", "<script>%s</script></body>" % script, 1)
     return page.replace("<html", '<html data-empty="1"', 1) if empty else page
 
@@ -542,14 +546,58 @@ def run_step(args, extra, on_line):
     return run_cmd(args, UPDATE_TIMEOUT, extra_env=extra, on_line=on_line)
 
 
-def ping():
+def ping(base_url=SERVE_URL):
     """What answers /ping on SERVE_PORT: PING for this copy, other bytes, or None."""
     try:  # no proxy: a corporate HTTP_PROXY must not intercept 127.0.0.1
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(SERVE_URL + "ping", timeout=0.5) as reply:
+        with opener.open(base_url + "ping", timeout=0.5) as reply:
             return reply.read()
     except OSError:
         return None
+
+
+def report_page_sources():
+    """Snapshot the source files used by the two local report servers."""
+    sources = {}
+    for name, holder in (("ai-usage", ping(USAGE_URL)),
+                         ("ai-cli-version", PING)):
+        fields = (holder or b"").partition(b"\n")[0].split(b" ", 2)
+        if len(fields) != 3 or fields[0] != name.encode("utf-8"):
+            continue
+        folder = Path(os.fsdecode(fields[2]))
+        if folder.is_absolute() and folder.name == name:
+            try:
+                sources[name] = (holder, folder, report_source_state(folder))
+            except (OSError, ValueError):
+                continue
+    return sources
+
+
+def report_update_effects(before):
+    invalidated = []
+    replacements = {}
+    for name, (holder, folder, source) in before.items():
+        try:
+            running_before, installed_before, _ = source
+            running_after, installed_after, replacement = report_source_state(folder)
+        except (OSError, ValueError):
+            continue
+        if (running_before != running_after
+                or installed_after not in (None, installed_before, running_after)):
+            invalidated.append(name)
+            if installed_after is None or not server_owned_by(holder, replacement):
+                continue
+            try:
+                script = (replacement / "run.py").resolve()
+                if (not script.is_relative_to(replacement.resolve())
+                        or not script.is_relative_to(Path.home().resolve())):
+                    continue
+                identity = server_identity(name, installed_after[0], replacement)
+            except (OSError, ValueError):
+                continue
+            if identity != holder:
+                replacements[name] = (script, report_token(identity))
+    return invalidated, replacements
 
 
 def port_pid():
@@ -592,18 +640,8 @@ def take_over(holder):
 
 def start_server():
     """Start `--serve` detached so it outlives this run; True once it answers."""
-    args = [sys.executable, __file__, "--serve", "--no-open"]
-    quiet = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                 stderr=subprocess.DEVNULL, close_fds=True)
     try:
-        if os.name == "nt":
-            # CREATE_NO_WINDOW (not DETACHED_PROCESS): the server keeps a hidden console
-            # its CLI children share; with no console each child opens its own window.
-            # If breakaway fails, use the static report. A child left in the host's
-            # job can answer /ping and still be killed when the command ends.
-            subprocess.Popen(args, creationflags=0x08000000 | 0x01000000, **quiet)
-        else:
-            subprocess.Popen(args, start_new_session=True, **quiet)
+        spawn_report_server(__file__)
     except OSError:
         return False
     for _ in range(30):
@@ -672,7 +710,8 @@ def persist_report(plugins_data=None, skills_data=None):
     exist, the report page is re-rendered with it too; otherwise only the data is saved."""
     import html_report
     lines = saved_lines()
-    if lines:
+    # A self-update can remove this installation before the update response is sent.
+    if lines and (Path(HERE) / "run.py").is_file():
         page = html_report.render(
             lines,
             plugins_data=saved_plugins() if plugins_data is None else plugins_data,
@@ -746,6 +785,8 @@ def serve():
     # report never interleave with them.
     refresh_lock = threading.Lock()
     progress = {"active": ("", "")}
+    checker_restart_until = 0
+    restarting_error = {"ok": False, "error": "The version report is reconnecting. Retry after it reloads."}
 
     sys.path.insert(0, HERE)
     import html_report
@@ -882,18 +923,23 @@ def serve():
         return {"groups": [by_agent[a] for a in agents if a in by_agent],
                 "skipped": [a for a in agents if a in skipped]}
 
-    def update_inventory(kind, items, fingerprints):
+    def update_inventory(kind, items, fingerprints, send_json):
         """Run user-confirmed updates one batch at a time and save the re-read inventory.
         Any failure, even an unexpected exception, still answers with results."""
+        nonlocal checker_restart_until
         inv = INVENTORIES[kind]
         tag = inv["progress_tag"]
         with refresh_lock:
+            if time.monotonic() < checker_restart_until:
+                send_json(restarting_error)
+                return
             begin(kind, inv["scopes"])
             progress["active"] = (tag, inv["first_line"])
 
             def on_line(line):
                 progress["active"] = (tag, line)
             try:
+                reports_before = report_page_sources()
                 try:
                     result = inv["update"](items, on_line, fingerprints=fingerprints)
                 except Exception as exc:  # noqa: BLE001
@@ -908,8 +954,26 @@ def serve():
                     result["ok"] = False
                     if not result.get("error"):
                         result["error"] = str(exc) or type(exc).__name__
-                return answer(kind, data, ok=bool(result.get("ok")), error=result.get("error", ""),
-                              results=result.get("results", []), selected_count=len(items))
+                invalidated, replacements = report_update_effects(reports_before)
+                response = answer(
+                    kind, data, ok=bool(result.get("ok")), error=result.get("error", ""),
+                    results=result.get("results", []), selected_count=len(items),
+                    invalidated_reports=invalidated,
+                    restarting_reports={name: token for name, (_, token) in replacements.items()},
+                )
+                try:
+                    send_json(response)
+                finally:
+                    # Start Usage first. The checker successor stops this process to take its port.
+                    for name in ("ai-usage", "ai-cli-version"):
+                        if name in replacements:
+                            try:
+                                spawn_report_server(replacements[name][0])
+                            except OSError:
+                                pass  # The page keeps the rerun message if the successor never answers.
+                            else:
+                                if name == "ai-cli-version":
+                                    checker_restart_until = time.monotonic() + 10
             finally:
                 progress["active"] = ("", "")
 
@@ -928,6 +992,11 @@ def serve():
                 return
             if path == "/ping":
                 self.reply(PING, "text/plain; charset=utf-8")
+            elif path == "/report-token":
+                self.reply(report_token(PING).encode("ascii"), "text/plain; charset=utf-8")
+            elif path == "/report-servers":
+                self.send_json({"ai-usage": report_token(ping(USAGE_URL)),
+                                "ai-cli-version": report_token(PING)})
             elif path == "/":
                 try:
                     page, empty = saved_page(), False
@@ -961,6 +1030,9 @@ def serve():
                     self.send_error(404)
                     return
                 with refresh_lock:
+                    if time.monotonic() < checker_restart_until:
+                        self.send_json(restarting_error)
+                        return
                     progress["active"] = (name, "checking for the update")
 
                     def on_line(line):
@@ -1007,7 +1079,7 @@ def serve():
                 if not isinstance(items, list) or not items:
                     self.send_error(400)
                     return
-                self.send_json(update_inventory(kind, items, body.get("fingerprints")))
+                update_inventory(kind, items, body.get("fingerprints"), self.send_json)
                 return
             fresh = body.get("lines")  # /finish: save what the page checked
             with refresh_lock:

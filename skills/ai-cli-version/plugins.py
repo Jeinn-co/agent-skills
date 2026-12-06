@@ -737,13 +737,14 @@ def _index_plugins(snapshot):
     return {p["key"]: p for g in snapshot.get("groups", []) for p in g.get("plugins", [])}
 
 
-def _run_plugin_command(command, args, on_line):
+def _run_plugin_command(command, args, target, on_line):
     """Run one step using the executable resolved in the approved plan."""
     agent = command[0]
     if not args:
         return {"ok": False, "error": f"{agent} CLI not installed"}
-    on_line(format_command(command))
-    return run_cmd(args, UPDATE_TIMEOUT, extra_env=_extra_env(agent), on_line=on_line)
+    on_line(f"{target} · {format_command(command)}")
+    return run_cmd(args, UPDATE_TIMEOUT, extra_env=_extra_env(agent),
+                   on_line=lambda line: on_line(f"{target} · {line}"))
 
 
 def _outcome(plugin, result):
@@ -784,14 +785,18 @@ def run_plugin_updates(keys, on_line=lambda line: None, *, fingerprints=None):
 
     finished = {}  # tuple(command) -> result
     outcomes = []
-    for key in unique_keys:
+    total = len(unique_keys)
+    for index, key in enumerate(unique_keys, 1):
         plugin = before_map[key]
+        agent = AGENT_NAMES[plugin["agent"]]
+        target = f"{index}/{total} · {agent} · {plugin['name']}"
+        on_line(target)
         result = {"ok": True, "output": ""}
         for command, args in zip(plugin["commands"], plugin["update_argv"]):
             step = tuple(command)
             if step not in finished:
                 try:
-                    finished[step] = _run_plugin_command(command, args, on_line)
+                    finished[step] = _run_plugin_command(command, args, target, on_line)
                 except Exception as exc:  # noqa: BLE001
                     finished[step] = {"ok": False, "error": str(exc) or type(exc).__name__}
             result = finished[step]

@@ -184,6 +184,7 @@ const INVENTORY = {
     results: new Map(), summary: null, revision: -1,
   },
 };
+const UPDATE_SUMMARY_KEY = "ai-cli-version-restarted-update";
 
 const outdatedPluginKeys = () => [...pluginMap.values()]
   .filter(p => p.updatable && p.update_status === "update_available")
@@ -309,6 +310,10 @@ const renderResultsBanner = kind => {
   banner.className = "summary " + (s.ok ? "ok" : "bad") + " plugin-result-banner";
   banner.textContent = t(inv.summaryText, {ok: s.okCount, total: s.total, changed: s.changed});
   if (s.error) banner.appendChild(textEl("div", "acv-err", t("update_failed") + s.error));
+  if (s.restarting) banner.appendChild(textEl("div", "", t("reports_restarting")));
+  for (const report of s.invalidatedReports) {
+    banner.appendChild(textEl("div", "", t("report_stale_" + report)));
+  }
 };
 
 // Shows the last batch's before -> after version, or its error, on each re-rendered row.
@@ -484,6 +489,27 @@ const openSkillConfirm = keys => {
   });
 };
 
+const waitForReportServers = async expected => {
+  const pending = new Map(Object.entries(expected));
+  const ready = new Set();
+  const deadline = Date.now() + 10000;
+  while (pending.size && Date.now() < deadline) {
+    try {
+      const current = await fetch("/report-servers", {signal: AbortSignal.timeout(1000)})
+        .then(ok).then(r => r.json());
+      for (const [name, token] of pending) {
+        if (current[name] !== token) continue;
+        pending.delete(name);
+        ready.add(name);
+      }
+    } catch (e) {
+      // The checker can be offline until its successor binds the port.
+    }
+    if (pending.size) await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  return ready;
+};
+
 // Runs one confirmed plugin or skill batch, showing the server's progress line meanwhile.
 const runInventoryUpdate = async ({kind, items, fingerprints}) => {
   const inv = INVENTORY[kind];
@@ -494,27 +520,51 @@ const runInventoryUpdate = async ({kind, items, fingerprints}) => {
   syncButtons();
   const start = Date.now();
   let line = "";
-  const tick = setInterval(() => {
-    fetch("/progress").then(r => r.json()).then(p => {
-      line = p.tool === inv.progressTag ? p.line || "" : "";
-    }).catch(() => {});
+  const poll = async () => {
+    try {
+      const progress = await fetch("/progress").then(ok).then(r => r.json());
+      if (progress.tool === inv.progressTag) line = progress.line || "";
+    } catch (e) {}
+    if (tick === null) return;
     inv.summary = {running: true, seconds: Math.round((Date.now() - start) / 1000), line};
     renderResultsBanner(kind);
-  }, 500);
+    tick = setTimeout(poll, 500);
+  };
+  let tick = setTimeout(poll, 0);
   try {
     const res = await post(inv.updatePath, {keys: items, fingerprints});
+    clearTimeout(tick);
+    tick = null;
     const results = res.results || [];
+    const restarting = res.restarting_reports || {};
     for (const item of results) inv.results.set(inv.idOf(item), item);
     inv.summary = {
       running: false, ok: Boolean(res.ok), total: res.selected_count ?? items.length, error: res.error,
       okCount: results.filter(r => r.ok).length,
       changed: results.filter(r => r.ok && r.changed).length,
+      restarting: Object.keys(restarting).length > 0,
+      invalidatedReports: (res.invalidated_reports || []).filter(name => !restarting[name]),
     };
     showInventory(kind, res);
+    if (inv.summary.restarting) {
+      inv.decorate();
+      const ready = await waitForReportServers(restarting);
+      inv.summary.restarting = false;
+      inv.summary.invalidatedReports = res.invalidated_reports.filter(name => !ready.has(name));
+      if (ready.has("ai-cli-version")) {
+        try {
+          sessionStorage.setItem(UPDATE_SUMMARY_KEY, JSON.stringify({
+            token: restarting["ai-cli-version"], kind, summary: inv.summary,
+          }));
+        } catch (e) {}
+      }
+    }
   } catch (e) {
-    inv.summary = {running: false, ok: false, okCount: 0, total: items.length, changed: 0, error: String(e)};
+    inv.summary = {running: false, ok: false, okCount: 0, total: items.length, changed: 0,
+      error: String(e), invalidatedReports: []};
   } finally {
-    clearInterval(tick);
+    clearTimeout(tick);
+    tick = null;
     inventoryUpdating = false;
     inv.decorate();
   }
@@ -665,6 +715,13 @@ const refreshSkills = () => runRefresh("skills", () => {
 // Runs after this script, so refresh() below is defined; with no report on disk yet it
 // checks every tool at once.
 Promise.resolve().then(() => {
+  try {
+    const lastUpdate = JSON.parse(sessionStorage.getItem(UPDATE_SUMMARY_KEY));
+    sessionStorage.removeItem(UPDATE_SUMMARY_KEY);
+    if (lastUpdate?.token === reportServerToken && INVENTORY[lastUpdate.kind]) {
+      INVENTORY[lastUpdate.kind].summary = lastUpdate.summary;
+    }
+  } catch (e) {}
   setTab(activeTab);
   decorate(document);
   decoratePlugins();
@@ -799,3 +856,4 @@ const refreshCli = () => runRefresh("cli", () => {
     .then(doc => check(doc, [...doc.querySelectorAll("tr[data-row]")].map(row => row.dataset.row)));
 }, e => showCli(notice(t("check_retry", {error: e}))));
 button.onclick = () => activeTab === "plugins" ? refreshPlugins() : activeTab === "skills" ? refreshSkills() : refreshCli();
+watchReportServer(() => !isLocked());

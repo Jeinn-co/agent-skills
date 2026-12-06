@@ -2,6 +2,7 @@ import importlib.util
 import io
 import contextlib
 import os
+import shutil
 import stat
 import sys
 import tempfile
@@ -57,6 +58,43 @@ class SavedReportTests(unittest.TestCase):
             self.assertNotIn('obsolete presentation', rendered)
             self.assertIn('Codex', rendered)
             self.assertIn('ai-cli-version ' + run.VERSION, rendered)
+
+
+class InvalidatedReportTests(unittest.TestCase):
+    def test_warns_for_changed_report_files_or_a_removed_running_copy(self):
+        run = load()
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / "plugins/cache/jeinn/jeinn"
+            usage = cache / "0.5.0/skills/ai-usage"
+            checker = cache / "0.5.0/skills/ai-cli-version"
+            updated_usage = cache / "0.5.1/skills/ai-usage"
+            for source in (usage, checker):
+                source.mkdir(parents=True)
+                (source / "run.py").write_text("# original\n", encoding="utf-8")
+                (source / "SKILL.md").write_text(
+                    '---\nmetadata:\n  version: "1.0.0"\n---\n', encoding="utf-8")
+            usage_ping = run.server_identity("ai-usage", "1.0.0", usage)
+            checker_ping = run.server_identity("ai-cli-version", "1.0.0", checker)
+            with mock.patch.object(run, "ping", return_value=usage_ping), \
+                    mock.patch.object(run, "PING", checker_ping):
+                before = run.report_page_sources()
+            shutil.copytree(usage, updated_usage)
+            self.assertEqual(run.report_update_effects(before), ([], {}))
+
+            (updated_usage / "run.py").write_text("# changed\n", encoding="utf-8")
+            with mock.patch.object(Path, "home", return_value=Path(folder)):
+                invalidated, replacements = run.report_update_effects(before)
+            self.assertEqual(invalidated, ["ai-usage"])
+            self.assertEqual(replacements, {"ai-usage": (
+                (updated_usage / "run.py").resolve(),
+                run.report_token(run.server_identity("ai-usage", "1.0.0", updated_usage)),
+            )})
+
+            (checker / "run.py").unlink()
+            with mock.patch.object(Path, "home", return_value=Path(folder)):
+                invalidated, replacements = run.report_update_effects(before)
+            self.assertEqual(invalidated, ["ai-usage", "ai-cli-version"])
+            self.assertEqual(set(replacements), {"ai-usage"})
 
 
 class SummaryTests(unittest.TestCase):

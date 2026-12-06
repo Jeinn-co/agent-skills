@@ -19,6 +19,7 @@ def sync(compare_dir=None):
         files = {
             "report_i18n.py": "report_i18n.py",
             "report-language.js": "assets/report-language.js",
+            "report-reload.js": "assets/report-reload.js",
             "language-button.js": "assets/language-button.js",
             "globe.svg": "assets/globe.svg",
             "report-toolbar.html": "assets/report-toolbar.html",

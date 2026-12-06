@@ -168,6 +168,7 @@ function bindCardRefresh() {
 }
 bindProviderLogin(document);
 bindCardRefresh();
+watchReportServer(() => state !== "busy");
 button.onclick = () => busy(() => get("/skeleton").then(html => {
   swap(html);
   return update([...document.querySelectorAll(".card[data-id]")].map(card => card.dataset.id), true);

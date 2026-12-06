@@ -67,6 +67,7 @@ class ReportResourcesTests(unittest.TestCase):
                 ("report_i18n.py", "report_i18n.py"),
                 ("skill_runtime.py", "skill_runtime.py"),
                 ("report-language.js", "assets/report-language.js"),
+                ("report-reload.js", "assets/report-reload.js"),
                 ("language-button.js", "assets/language-button.js"),
                 ("report-toolbar.html", "assets/report-toolbar.html"),
                 ("logos.json", "data/logos.json"),
@@ -122,6 +123,22 @@ class ReportResourcesTests(unittest.TestCase):
             self.assertTrue(runtime.server_owned_by(legacy, installed))
             self.assertFalse(runtime.server_owned_by(after, installed / 'other-copy'))
             self.assertFalse(runtime.server_owned_by(b'', installed))
+
+    def test_plugin_upgrade_can_replace_an_older_or_orphaned_sibling_server(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder).resolve() / 'plugins/cache/marketplace/plugin'
+            previous = cache / '0.5.0/skills/ai-usage'
+            current = cache / '0.5.1/skills/ai-usage'
+            other_plugin = cache.with_name('other-plugin') / '0.5.1/skills/ai-usage'
+            previous.mkdir(parents=True)
+            current.mkdir(parents=True)
+            holder = runtime.server_identity('ai-usage', '1.35.25', previous)
+            newer_holder = runtime.server_identity('ai-usage', '1.35.25', current)
+            self.assertTrue(runtime.server_owned_by(holder, current))
+            self.assertFalse(runtime.server_owned_by(newer_holder, previous))
+            previous.rmdir()
+            self.assertTrue(runtime.server_owned_by(holder, current))
+            self.assertFalse(runtime.server_owned_by(holder, other_plugin))
 
 
 if __name__ == "__main__":

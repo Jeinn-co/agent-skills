@@ -38,7 +38,7 @@ def _required_files(name):
     files += (['scripts/check_update.py', 'scripts/sync_roles.py', 'references/source.json',
                'data/gemini-models.json'] if name == 's-agent' else
               ['run.py', 'html_report.py', 'report_i18n.py', 'templates/report.html',
-               'assets/report.js', 'locales/en.json', 'locales/common/en.json'])
+               'assets/report.js', 'assets/report-reload.js', 'locales/en.json', 'locales/common/en.json'])
     if name == 'ai-usage':
         files.append('portable.py')
     return files
