@@ -125,6 +125,9 @@ CLOCK = ('<svg class="clock" viewBox="0 0 16 16" aria-hidden="true">'
 REFRESH_ICON = ('<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">'
                 '<path d="M13.25 8A5.25 5.25 0 1 1 11.7 4.3"/><path d="M12.25 1.75v3h-3"/></svg>')
 
+CHEVRON_ICON = ('<svg class="chev" viewBox="0 0 16 16" aria-hidden="true">'
+                '<path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg>')
+
 
 def window_label(label):
     """A window's label; `week` also reads in Chinese, the rest are names or `5h`."""
@@ -331,6 +334,34 @@ def _append_window(rows, w, now, label=None, *, timezone=None):
             % (timing, n, share, hue(share), scale, CLOCK, bi("remaining", duration=left_duration(int(left)))))
 
 
+def _reset_summary_html(p, now, *, timezone=None):
+    """Compact reset-time chips shown in <header> when a card is collapsed."""
+    chips = []
+    for w in p["windows"]:
+        when = w["reset"]
+        if not when:
+            continue
+        shown = clock(when, now)
+        reset_at = quota_reset_time(when, now, timezone)
+        if reset_at is not None:
+            left = max(0, (reset_at.timestamp() - now.timestamp()) / 60)
+        else:
+            coarse = re.search(r"\((\d+)d(\d+)h\)", when)
+            left = int(coarse[1]) * 1440 + int(coarse[2]) * 60 if coarse else None
+        stamp = ' data-chip-reset="%d"' % int(reset_at.timestamp() * 1000) if reset_at is not None else ""
+        left_html = (' <span class="chip-left">(<span data-chip-remaining>%s</span>)</span>'
+                     % bi("remaining", duration=left_duration(int(left)))
+                     if left is not None else "")
+        chips.append(
+            '<span class="reset-chip"%s style="--h:%d">'
+            '<span class="chip-lbl">%s</span> '
+            '<span class="chip-pct">%s</span> · '
+            '<span class="chip-time">%s%s</span>%s</span>'
+            % (stamp, hue(w["pct"]), window_label(w.get("display", w["label"])),
+               esc(w["shown"]), CLOCK, esc(shown), left_html))
+    return '<div class="card-resets">%s</div>' % "".join(chips) if chips else ""
+
+
 def card(p, now, loading=False):
     """One provider's <section>; `loading` draws the skeleton instead of its numbers."""
     rows = []
@@ -409,11 +440,15 @@ def card(p, now, loading=False):
     # Hidden until the served page's script binds it; the saved file has no server to call.
     refresh = ('<button type="button" class="card-refresh" data-card-refresh hidden>%s<span>%s</span></button>'
                % (REFRESH_ICON, bi('refresh')))
-    return ('<section class="card" data-id="%s"%s><header><h2>%s%s</h2><span class="plan">%s</span>%s%s</header>%s'
+    toggle = ('<button type="button" class="card-toggle" data-card-toggle aria-expanded="true" '
+              'aria-label="Toggle %s">%s</button>' % (esc(p["name"]), CHEVRON_ICON))
+    resets_summary = "" if loading else _reset_summary_html(
+        p, now, timezone=report_timezone() if p["id"] == "CLAUDE" else None)
+    return ('<section class="card" data-id="%s"%s><header>%s<h2>%s%s</h2><span class="plan">%s</span>%s%s%s</header>%s'
             '<div class="now">%s%s</div></section>'
             % (esc(p["id"]), " data-timeout" if timed_out and not loading else "",
-               logo(PROVIDER_CLI[p["id"]]), esc(p["name"]), "…" if loading else esc(p["plan"]),
-               link, refresh, "".join(rows), bi('now_label'), now_line))
+               toggle, logo(PROVIDER_CLI[p["id"]]), esc(p["name"]), "…" if loading else esc(p["plan"]),
+               resets_summary, link, refresh, "".join(rows), bi('now_label'), now_line))
 
 
 # Row tint class per CLI; the CSS gives each the same --brand as its provider card.

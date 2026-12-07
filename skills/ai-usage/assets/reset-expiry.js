@@ -18,6 +18,16 @@ function updateResetExpiry() {
     const duration = (days ? days + 'd' : '') + (days || hours ? hours + 'h' : '') + mins + 'm';
     row.querySelector('[data-window-remaining]').textContent = reportT('remaining', {duration});
   });
+  document.querySelectorAll('[data-chip-reset]').forEach(chip => {
+    const left = Math.max(0, (Number(chip.dataset.chipReset) - now) / 60000);
+    if (!Number.isFinite(left)) return;
+    const minutes = Math.floor(left);
+    const days = Math.floor(minutes / 1440), hours = Math.floor(minutes % 1440 / 60);
+    const mins = String(minutes % 60).padStart(days || hours ? 2 : 1, '0');
+    const duration = (days ? days + 'd' : '') + (days || hours ? hours + 'h' : '') + mins + 'm';
+    const el = chip.querySelector('[data-chip-remaining]');
+    if (el) el.textContent = left <= 0 ? reportT('expired') : reportT('remaining', {duration});
+  });
   document.querySelectorAll('[data-reset-expires]').forEach(note => {
     const left = (Number(note.dataset.resetExpires) - now) / 60000;
     if (!Number.isFinite(left)) return;
@@ -33,5 +43,31 @@ function updateResetExpiry() {
       reportT('remaining', {duration: duration || reportT('less_than_minute')});
   });
 }
+const COLLAPSED_KEY = 'aiu-collapsed';
+function readCollapsed() {
+  try { return JSON.parse(localStorage.getItem(COLLAPSED_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function syncCardAccordions() {
+  const map = readCollapsed();
+  document.querySelectorAll('.card[data-id]').forEach(card => {
+    const collapsed = Boolean(map[card.dataset.id]);
+    card.toggleAttribute('data-collapsed', collapsed);
+    const btn = card.querySelector('[data-card-toggle]');
+    if (btn) btn.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
+window.syncCardAccordions = syncCardAccordions;
+document.addEventListener('click', e => {
+  const header = e.target.closest('.card[data-id] > header');
+  if (!header || e.target.closest('a, button:not([data-card-toggle])')) return;
+  const card = header.closest('.card[data-id]');
+  const collapsed = !card.hasAttribute('data-collapsed');
+  const map = readCollapsed();
+  if (collapsed) map[card.dataset.id] = 1; else delete map[card.dataset.id];
+  try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify(map)); } catch (err) {}
+  syncCardAccordions();
+});
+syncCardAccordions();
 updateResetExpiry();
+window.addEventListener('reportlanguagechange', updateResetExpiry);
 setInterval(updateResetExpiry, 60000);

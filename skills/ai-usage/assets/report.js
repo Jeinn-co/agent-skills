@@ -118,6 +118,7 @@ const update = (ids, bench) => {
   const jobs = ids.map(id => post("/card", {id}).then(r => {
     sections.push(r.raw);
     document.querySelector('.card[data-id="' + id + '"]').outerHTML = r.html;
+    window.syncCardAccordions?.();
     window.updateResetExpiry?.();
     bindProviderLogin(document);
     bindCardRefresh();
@@ -171,6 +172,7 @@ bindCardRefresh();
 watchReportServer(() => state !== "busy");
 button.onclick = () => busy(() => get("/skeleton").then(html => {
   swap(html);
+  window.syncCardAccordions?.();
   return update([...document.querySelectorAll(".card[data-id]")].map(card => card.dataset.id), true);
 }));
 if (root.dataset.empty) {
