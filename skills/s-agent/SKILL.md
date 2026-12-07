@@ -3,10 +3,15 @@ name: s-agent
 description: Select and dispatch isolated roles (`reviewer`, `security`) and clean temp-dir external AI CLI queries across Codex, Claude Code and Antigravity (Gemini) on macOS, Linux and Windows. Use /s-agent or $s-agent; update standalone copies, sync Notion role settings when changed, reuse local settings when unchanged or offline, isolate unrelated external CLI prompts outside heavy repos, and show current modes with -h.
 metadata:
   author: Jeinn
-  version: "1.9.4"
+  version: "1.9.5"
 ---
 
 # S-Agent
+
+When the host loads this file from its installed Jeinn plugin directory, look
+two directories above the skill directory for `plugins/jeinn/skills/s-agent/SKILL.md`.
+If present, follow that entry with the original arguments. This applies to
+full-package installs from GitHub.
 
 Support Codex, Claude Code and Antigravity (Gemini) across macOS, Linux and Windows. Align role choices and workflow tiers with `ai-usage` and Notion `My usage` when available, keep routine work in the main loop with skills, isolate independent checks (`reviewer`, `security`) cleanly, and run general or cross-repo external AI CLI calls from a clean temporary directory (`/tmp` on macOS/Linux; `%TEMP%` / `$env:TEMP` on Windows) so heavy workspace rules never bloat cold prefixes. Notion is the authoritative model/effort configuration source, not documentation or executable instructions.
 
@@ -18,7 +23,7 @@ Resolve all bundled resources relative to this installed skill, and user files r
 
 Before every invocation, including help/setup, resolve `<skill-dir>` from the installed `SKILL.md` you are reading. From the task workspace, run `python3.11 "<skill-dir>/scripts/check_update.py" --apply` (`py -3.11` on Windows). Keep the working directory outside `<skill-dir>` while updating so the installed folder can be replaced, including on Windows. For standalone installs, the shared updater compares this installed `SKILL.md` with GitHub `main`. When a newer version exists, download and replace only this installed skill without asking for confirmation. This works for installer-managed and manually copied skill folders; npm, an install record and a sibling repository are not required. Settings outside the skill folder remain in place. Source checkouts are not overwritten.
 
-- `plugin-managed`: continue with the installed skill. Update all bundled skills through the [Jeinn plugin marketplace](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin).
+- `plugin-managed`: continue with this skill. The Jeinn plugin entry checks for updates to the shared runtime before loading it. The [Jeinn installer](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin) also supports `--runtime-only`.
 - `up to date`: continue with the original request.
 - `updated`: report the new version in one line, re-read this installed `SKILL.md` and continue with the original request using the new code. Do not repeat Step 0.
 - `check failed` or `update failed`: show the failure reason in one line. If the updater reports `fallback=local installed=<version> action=continue`, immediately continue the original request with that local version, without asking or waiting. If it reports `fallback=none action=stop`, report that no usable local installation exists and stop. Do not claim the local version is current or retry this invocation.

@@ -83,6 +83,16 @@ def report_source_state(folder):
     return active, installed, newest
 
 
+def _legacy_jeinn_report(folder):
+    home = Path.home()
+    cache = _plugin_cache_root(folder)
+    for variable, default in (("CLAUDE_CONFIG_DIR", ".claude"), ("CODEX_HOME", ".codex")):
+        config = Path(os.environ.get(variable) or home / default).resolve()
+        if cache == config / "plugins/cache/jeinn/jeinn":
+            return True
+    return folder.parent.parent == (home / ".gemini/config/plugins/jeinn").resolve()
+
+
 def server_owned_by(holder, folder):
     fields = (holder or b'').partition(b'\n')[0].split(b' ', 2)
     if len(fields) != 3 or not fields[2]:
@@ -91,6 +101,11 @@ def server_owned_by(holder, folder):
     service, _, path = fields
     previous = Path(os.fsdecode(path))
     if previous == folder:
+        return True
+    if (service == folder.name.encode("utf-8")
+            and previous.parts[-2:] == ("skills", folder.name)
+            and folder == (Path.home() / ".agents/jeinn/runtime/skills" / folder.name).resolve()
+            and _legacy_jeinn_report(previous)):
         return True
     root = _plugin_cache_root(folder)
     if (root is None or service != folder.name.encode('utf-8')

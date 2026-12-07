@@ -7,8 +7,9 @@
     {
       "name": "jeinn",
       "source": {
-        "source": "url",
+        "source": "git-subdir",
         "url": "https://github.com/Jeinn-co/agent-skills.git",
+        "path": "./plugins/jeinn",
         "ref": "main"
       },
       "policy": {

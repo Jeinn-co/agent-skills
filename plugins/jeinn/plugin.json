@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jeinn",
+  "version": "0.7.0",
+  "description": "Report AI usage, check CLI versions, manage agent roles, and clean up tooling artifacts.",
+  "author": {
+    "name": "Jeinn"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/Jeinn-co/agent-skills",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Jeinn",
+        "shortDescription": "AI tools and agent workflows",
+        "longDescription": "Report AI subscription usage, check AI CLI versions, configure reviewer and security agent roles, and preview untracked tooling artifacts for cleanup.",
+        "developerName": "Jeinn",
+        "category": "Productivity"
+      }
+    }
+  }
+}

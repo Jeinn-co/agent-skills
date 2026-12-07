@@ -4,10 +4,15 @@ description: Check whether the Claude Code, Codex, Grok Build, Muse Code and Ant
 compatibility: Requires Python 3.9+, permission to launch subprocesses, and internet access to registry.npmjs.org, api.github.com, raw.githubusercontent.com, codeload.github.com, api.meta.ai and the Antigravity CLI auto-updater (run.app). Each tool shown needs its CLI installed; missing tools are reported as not installed (and skipped in the Agent Plugins tab). npm and Node.js are not required. Tested on Windows and macOS; Linux is not yet tested.
 metadata:
   author: Jeinn
-  version: "1.20.0"
+  version: "1.20.1"
 ---
 
 # /ai-cli-version — AI Tool Updates (CLI versions, Agent plugins & Standalone skills)
+
+When the host loads this file from its installed Jeinn plugin directory, look
+two directories above the skill directory for `plugins/jeinn/skills/ai-cli-version/SKILL.md`.
+If present, follow that entry with the original arguments. This applies to
+full-package installs from GitHub.
 
 Launcher, from this skill's directory: `./run.sh` on macOS or Linux (`sh run.sh` if it
 is not executable); `py -3 run.py` on Windows (`python run.py` if `py` is missing).
@@ -36,7 +41,7 @@ asking for confirmation. This works for installer-managed and manually copied sk
 folders; npm, an install record and a sibling repository are not required. Settings
 outside the skill folder remain in place. Source checkouts are not overwritten.
 
-- `plugin-managed`: continue with the installed skill. Update all bundled skills through the [Jeinn plugin marketplace](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin).
+- `plugin-managed`: continue with this skill. The Jeinn plugin entry checks for updates to the shared runtime before loading it. The [Jeinn installer](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin) also supports `--runtime-only`.
 - `up to date`: continue with the original request.
 - `updated`: report the new version in one line, re-read this installed `SKILL.md`
   and continue with the original request using the new code. Do not repeat Step 0.

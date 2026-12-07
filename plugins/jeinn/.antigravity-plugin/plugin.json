@@ -1,0 +1,9 @@
+{
+  "name": "jeinn",
+  "version": "0.7.0",
+  "description": "Report AI usage, check CLI versions, manage agent roles, and clean up tooling artifacts.",
+  "author": {
+    "name": "Jeinn"
+  },
+  "repository": "https://github.com/Jeinn-co/agent-skills"
+}

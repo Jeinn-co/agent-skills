@@ -34,7 +34,7 @@ Auto / Light / Dark 切換：
 
 ## 安裝 Jeinn 插件
 
-插件包含 `ai-usage`、`ai-cli-version`、`s-agent` 和 `cclean`。下列指令會從 GitHub 下載目前發布的版本。Codex 用 `$jeinn:cclean`，Claude Code 和 Antigravity CLI 用 `/jeinn:cclean`。
+Jeinn 插件在 Codex、Claude Code 和 Antigravity CLI 提供 `ai-usage`、`ai-cli-version`、`s-agent` 和 `cclean`。三套工具共用 `~/.agents/jeinn/runtime/skills/` 裡的檔案。Codex 用 `$jeinn:cclean`，Claude Code 和 Antigravity CLI 用 `/jeinn:cclean`。
 
 ### 一次安裝到電腦上可用的工具
 
@@ -45,7 +45,7 @@ Windows：      py -3 install_jeinn.py
 macOS／Linux： python3 install_jeinn.py
 ```
 
-安裝器會找 PATH 上的 `codex`、`claude` 和 `agy`，透過各自的插件管理器安裝或更新 Jeinn。找不到的工具會跳過。某一套失敗時會回報原因，並繼續處理其他工具。要抓目前最新版，可再執行一次。
+安裝器只準備一次共用程式，再為已安裝的 Agent 註冊 Jeinn 入口。舊版 Jeinn 可重跑一次安裝器完成遷移。加上 `--runtime-only` 可只更新共用技能，或用 `--agent codex`、`--agent claude`、`--agent agy` 只註冊其中一套。直接呼叫插件技能時也會檢查共用版本。
 
 只想裝一套時，請用下方對應的指令。從單一 marketplace 安裝只會作用在該工具。
 
@@ -70,10 +70,10 @@ claude plugin install jeinn@jeinn
 ### Antigravity CLI
 
 ```bash
-agy plugin install https://github.com/Jeinn-co/agent-skills
+python3 install_jeinn.py --agent agy
 ```
 
-選擇 `jeinn` 插件下的 skills。從 GitHub 裝的版本重新執行同一條指令即可抓新版。
+Windows 請用 `py -3` 執行。安裝器會用共用目錄中的精簡套件註冊 Antigravity 插件。
 
 ## 安裝獨立 skills
 
@@ -143,6 +143,7 @@ python3.11 -m unittest discover -v -s tests
 - **每個 skill 只有一個版本來源。** 升版只改 `SKILL.md` 的 `metadata.version`；
   CLI 輸出、報表標頭與更新檢查都讀這個值。這個值只供辨識：`npx skills` 會用來源與
   內容 hash 追蹤它安裝的 skill；手動複製的版本則沒有更新紀錄。
+- **Jeinn 發佈。** 根目錄 `plugin.json` 的版本追蹤共用程式。插件入口有變更時，才一起升 `plugins/jeinn/` 裡的三個 manifest。兩者都從 `main` 取得發佈版本。
 - **共用資源只有一個來源。** 修改 `shared/` 後執行
   `python3.11 scripts/sync_shared.py`，把分發到各 skill 的檔案一起提交。
   各 skill 仍可獨立安裝；翻譯與模型資料的位置見[資源分工](shared/README.md)。

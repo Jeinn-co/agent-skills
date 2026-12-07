@@ -33,7 +33,7 @@ A real run, updating Claude Code after pressing **Update** on its row:
 
 ## Install the Jeinn plugin
 
-The plugin includes `ai-usage`, `ai-cli-version`, `s-agent`, and `cclean`. The commands below fetch the current release from GitHub. Invoke cleanup with `$jeinn:cclean` in Codex or `/jeinn:cclean` in Claude Code and Antigravity CLI.
+The plugin exposes `ai-usage`, `ai-cli-version`, `s-agent`, and `cclean` in Codex, Claude Code, and Antigravity CLI. All three use the same files in `~/.agents/jeinn/runtime/skills/`. Invoke cleanup with `$jeinn:cclean` in Codex or `/jeinn:cclean` in Claude Code and Antigravity CLI.
 
 ### Install in all available agent CLIs
 
@@ -44,7 +44,7 @@ Windows:      py -3 install_jeinn.py
 macOS/Linux:  python3 install_jeinn.py
 ```
 
-The installer installs or refreshes Jeinn through each agent's own plugin manager. It detects `codex`, `claude`, and `agy` on PATH and skips missing CLIs. A failure in one tool is reported while the others continue. You can rerun the installer to fetch the current version from GitHub.
+The installer prepares the shared runtime once, then registers the small Jeinn package with each available agent. Rerun the installer once to migrate an existing Jeinn installation. Add `--runtime-only` to update just the shared skills or `--agent codex`, `--agent claude`, or `--agent agy` to register a single entry. Plugin entries also check for shared runtime updates during use.
 
 To install in just one tool, use its instructions below. Installing through a marketplace applies to that tool.
 
@@ -69,10 +69,10 @@ Invoke skills such as `/jeinn:ai-usage`. To receive future versions automaticall
 ### Antigravity CLI
 
 ```bash
-agy plugin install https://github.com/Jeinn-co/agent-skills
+python3 install_jeinn.py --agent agy
 ```
 
-Select skills from the `jeinn` plugin. Rerun the same command to fetch a newer release for a GitHub-installed copy.
+On Windows use `py -3` in place of `python3`. The installer registers the packaged Antigravity entry from the local shared runtime.
 
 ## Install individual skills
 
@@ -152,7 +152,7 @@ python3.11 -m unittest discover -v -s tests
   runtime output, report headers and update checks read that value. The value is
   informational: `npx skills` tracks its own installs by source and content hash, while
   manually copied skills have no update record.
-- **Plugin releases.** Bump the same plugin version in `plugin.json`, `.claude-plugin/plugin.json`, and `.antigravity-plugin/plugin.json` when releasing a change. Both marketplace entries fetch the release from `main`.
+- **Jeinn releases.** The root `plugin.json` version tracks the shared runtime. Only bump the three manifests under `plugins/jeinn/` together when the plugin entries change. Both use releases from `main`.
 - **Shared resources have one source.** Edit `shared/`, then run
   `python3.11 scripts/sync_shared.py` and include the distributed skill files in
   the same change. Each skill remains independently installable. See

@@ -4,10 +4,15 @@ description: Preview and remove untracked tooling artifacts in a Git working tre
 license: MIT
 metadata:
   author: Jeinn
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Clean up tooling artifacts
+
+When the host loads this file from its installed Jeinn plugin directory, look
+two directories above the skill directory for `plugins/jeinn/skills/cclean/SKILL.md`.
+If present, follow that entry with the original arguments. This applies to
+full-package installs from GitHub.
 
 Use the current Git working tree and run Git from its root. If there is no working tree, ask the user to open one. A cleanup request starts with a preview and requires separate approval before deletion.
 

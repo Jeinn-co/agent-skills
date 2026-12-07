@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Install or refresh Jeinn in the agent CLIs available on this computer."""
 
+import argparse
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 
 
 REPOSITORY = "Jeinn-co/agent-skills"
@@ -47,9 +50,9 @@ def prepare_marketplace(executable, cwd, host):
     run(executable, cwd, "plugin", "marketplace", action, MARKETPLACE)
 
 
-def install(executable, cwd, host):
+def install(executable, cwd, host, package):
     if host == "agy":
-        run(executable, cwd, "plugin", "install", URL)
+        run(executable, cwd, "plugin", "install", str(package))
         return
 
     prepare_marketplace(executable, cwd, host)
@@ -63,18 +66,45 @@ def install(executable, cwd, host):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--agent", choices=("codex", "claude", "agy"),
+                        help="install the plugin entry in just this agent")
+    target.add_argument("--runtime-only", action="store_true",
+                        help="refresh the shared skills without reinstalling plugin entries")
+    args = parser.parse_args()
     failed = False
     with tempfile.TemporaryDirectory(prefix="jeinn-install-") as cwd:
+        try:
+            bootstrap = Path(__file__).resolve().parent.parent / "plugins" / "jeinn" / "prepare.py"
+            if Path(__file__).resolve().parent.name != "scripts" or not bootstrap.is_file():
+                bootstrap = Path(cwd) / "prepare.py"
+                url = f"https://raw.githubusercontent.com/{REPOSITORY}/main/plugins/jeinn/prepare.py"
+                with urllib.request.urlopen(url, timeout=12) as response:
+                    data = response.read(131073)
+                if len(data) > 131072:
+                    raise ValueError("Jeinn bootstrap exceeds 128 KiB")
+                bootstrap.write_bytes(data)
+            bootstrap_api = runpy.run_path(str(bootstrap))
+            runtime = bootstrap_api["prepare"](force=True)
+        except Exception as exc:
+            parser.exit(1, f"Could not prepare the shared Jeinn runtime: {exc}\n")
+        print(f"Shared Jeinn runtime: {runtime}", flush=True)
+        if args.runtime_only:
+            return 0
+        package = runtime / "plugins" / "jeinn"
         for executable_name, label in (
             ("codex", "Codex"), ("claude", "Claude Code"), ("agy", "Antigravity")
         ):
+            if args.agent and args.agent != executable_name:
+                continue
             executable = shutil.which(executable_name)
             if executable is None:
                 print(f"Skipped {label}: {executable_name} was not found on PATH.", flush=True)
                 continue
             print(f"Installing or updating Jeinn for {label}...", flush=True)
             try:
-                install(executable, cwd, executable_name)
+                install(executable, cwd, executable_name, package)
             except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as exc:
                 failed = True
                 detail = (getattr(exc, "stderr", None) or str(exc)).strip()

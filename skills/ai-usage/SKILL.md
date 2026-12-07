@@ -3,11 +3,16 @@ name: ai-usage
 description: Check AI subscription usage limits across Claude Code, Codex, Grok Build, Muse Code and Antigravity in one unified report — percent used, how much is left, when each window resets, banked reset counts and expiry dates for Claude and ChatGPT, the model / effort of each CLI's newest session, and that model's Artificial Analysis score, cost and CP. `setup` chooses which providers to report. Standalone copies update from GitHub before continuing. Use when the user runs /ai-usage (with or without `setup`), or asks about usage, limits, remaining quota, reset times, rate limits, "am I out of Claude", "how much ChatGPT left", Muse usage, Gemini usage or Antigravity quota, including equivalent requests in any language.
 metadata:
   author: Jeinn
-  version: "1.36.0"
+  version: "1.36.1"
 ---
 
 
 # /ai-usage — unified AI usage report
+
+When the host loads this file from its installed Jeinn plugin directory, look
+two directories above the skill directory for `plugins/jeinn/skills/ai-usage/SKILL.md`.
+If present, follow that entry with the original arguments. This applies to
+full-package installs from GitHub.
 
 Requirements: Requires Python 3.9+ and permission to launch subprocesses. Each provider shown needs its authenticated CLI and internet access; Claude can instead use a signed-in connected browser. Providers with neither are reported as unavailable. Skill updates read api.github.com, raw.githubusercontent.com and codeload.github.com.
 
@@ -37,7 +42,7 @@ asking for confirmation. This works for installer-managed and manually copied sk
 folders; npm, an install record and a sibling repository are not required. Settings
 outside the skill folder remain in place. Source checkouts are not overwritten.
 
-- `plugin-managed`: continue with the installed skill. Update all bundled skills through the [Jeinn plugin marketplace](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin).
+- `plugin-managed`: continue with this skill. The Jeinn plugin entry checks for updates to the shared runtime before loading it. The [Jeinn installer](https://github.com/Jeinn-co/agent-skills#install-the-jeinn-plugin) also supports `--runtime-only`.
 - `up to date`: continue with the original request.
 - `updated`: report the new version in one line, re-read this installed `SKILL.md`
   and continue with the original request using the new code. Do not repeat Step 0.
