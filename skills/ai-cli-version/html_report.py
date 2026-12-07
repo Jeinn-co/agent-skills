@@ -11,6 +11,7 @@ import json
 
 SKILL_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SKILL_DIR))
+from plugins import jeinn_runtime_versions
 from report_i18n import ReportI18n
 
 I18N = ReportI18n(SKILL_DIR, "ai-cli-version-lang")
@@ -148,7 +149,7 @@ CHEVRON_SVG = (
 )
 
 
-def _render_plugin_accordion(contents, panel_id, plugin_name):
+def _render_plugin_accordion(contents, panel_id, plugin_name, skill_versions):
     """Return (summary_meta_html, chevron_btn_html, panel_row_html) for a plugin accordion."""
     if not isinstance(contents, dict) or not contents:
         return "", "", ""
@@ -159,7 +160,12 @@ def _render_plugin_accordion(contents, panel_id, plugin_name):
         if not items:
             continue
         summary_parts.append("%d %s" % (len(items), bi(i18n_key)))
-        tags = "".join('<li class="acc-tag" title="%s">%s</li>' % (esc(item), esc(item)) for item in items)
+        tags = []
+        for item in items:
+            version = skill_versions.get(item) if key == "skills" else None
+            label = "%s %s" % (item, version) if version else item
+            detail = ' <span class="sub">%s</span>' % esc(version) if version else ""
+            tags.append('<li class="acc-tag" title="%s">%s%s</li>' % (esc(label), esc(item), detail))
         more_toggle = (
             '<label class="acc-more"><input type="checkbox" hidden>'
             '<span class="acc-l-more">%s</span><span class="acc-l-less">%s</span></label>'
@@ -173,7 +179,7 @@ def _render_plugin_accordion(contents, panel_id, plugin_name):
             '<span class="acc-sec-count">%d</span></div>'
             '<ul class="acc-tags">%s</ul>%s'
             '</div>'
-            % (bi(i18n_key), len(items), tags, more_toggle)
+            % (bi(i18n_key), len(items), "".join(tags), more_toggle)
         )
     if not sections:
         return "", "", ""
@@ -317,7 +323,17 @@ def _render_plugin_group(g, cross_index):
                 action_cell = '<div class="plugin-reason">%s</div>' % _plugin_reason(p)
             panel_id = "acc-%s-%d" % (agent, idx)
             pname = p.get("name") or p.get("id") or "?"
-            acc_meta, acc_btn, acc_panel = _render_plugin_accordion(p.get("contents"), panel_id, pname)
+            runtime_version, skill_versions = jeinn_runtime_versions(p)
+            contents = p.get("contents") or {}
+            if skill_versions:
+                skills = set(contents.get("skills") or []) | skill_versions.keys()
+                contents = {**contents, "skills": sorted(skills, key=str.lower)}
+            acc_meta, acc_btn, acc_panel = _render_plugin_accordion(contents, panel_id, pname, skill_versions)
+            installed_cell = '<b>%s</b>' % esc(p.get("version") or "?")
+            if runtime_version:
+                installed_cell += '<div class="sub">%s</div>' % bi(
+                    "plugins_shared_runtime", version=esc(runtime_version)
+                )
             acc_attrs = (
                 ' class="acc-row" data-acc-target="%s" data-open="false"' % esc(panel_id)
                 if acc_panel
@@ -344,7 +360,7 @@ def _render_plugin_group(g, cross_index):
             tr_list.append(
                 '<tr%s data-plugin-row="%s" data-plugin-agent="%s" data-updatable="%s" data-update-status="%s" data-multi-agent="%s">'
                 '<td>%s</td>'
-                '<td class="plugin-ver-cell"><b>%s</b></td>'
+                '<td class="plugin-ver-cell">%s</td>'
                 '<td>%s</td>'
                 '<td class="plugin-source">%s%s</td>'
                 '<td class="plugin-act-cell">%s</td>'
@@ -357,7 +373,7 @@ def _render_plugin_group(g, cross_index):
                     esc(up_status),
                     multi_agent,
                     first_cell,
-                    esc(p.get("version") or "?"),
+                    installed_cell,
                     latest_cell,
                     esc(p.get("source") or "—"),
                     scope_pill,

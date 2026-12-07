@@ -29,6 +29,8 @@
   "check_retry": "檢查失敗（{{error}}）。請按重試。",
   "tab_cli": "CLI 版本",
   "tab_plugins": "Agent 插件",
+  "tab_has_update": "有可用更新",
+  "plugins_shared_runtime": "共用 runtime {{version}}",
   "plugins_summary": "{{agents}} 個 Agent · 已安裝 {{total}} 個 · {{outdated}} 個有新版可更新",
   "plugins_summary_all_current": "{{agents}} 個 Agent · 已安裝 {{total}} 個 · 可檢查插件皆為最新版",
   "plugins_none": "未偵測到支援的 Agent CLI",

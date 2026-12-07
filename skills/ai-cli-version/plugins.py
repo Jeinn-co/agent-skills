@@ -15,9 +15,10 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 
 from _gh import (GitHubRawClient, compare_versions, git_origin_url, github_slug,
-                 normalize_github_url, short_repo)
+                 normalize_github_url, parse_semver, short_repo)
 from _proc import (CODEX_DIR, GEMINI_CONFIG_DIR, cli_argv, format_command, is_safe_arg,
                    plan_fingerprint, run_cmd, run_json, run_text, validate_arg)
+from skill_runtime import skill_version
 
 PLUGIN_AGENTS = ("claude", "codex", "agy")
 AGENT_NAMES = {
@@ -185,6 +186,27 @@ def _skill_names(folder):
     skills_dir = os.path.join(folder, "skills")
     return {e for e in _visible_entries(skills_dir)
             if os.path.isfile(os.path.join(skills_dir, e, "SKILL.md"))}
+
+
+def jeinn_runtime_versions(plugin):
+    """Read local versions behind an installed Jeinn launcher."""
+    repo = github_slug(plugin.get("repo_url")) or ""
+    entry_version = parse_semver(plugin.get("version"))
+    if (plugin.get("short_name") != "jeinn" or repo.lower() != "jeinn-co/agent-skills"
+            or not entry_version or entry_version < (0, 7, 0)):
+        return None, {}
+    runtime = os.path.expanduser("~/.agents/jeinn/runtime")
+    manifest = _read_json(os.path.join(runtime, "plugin.json"))
+    version = _manifest_version(manifest)
+    if not version or manifest.get("name") != "jeinn":
+        return None, {}
+    versions = {}
+    for name in _skill_names(runtime):
+        try:
+            versions[name] = skill_version(os.path.join(runtime, "skills", name))
+        except (OSError, ValueError):
+            continue
+    return version, versions
 
 
 def _md_or_dir_names(folder):

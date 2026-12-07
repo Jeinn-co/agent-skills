@@ -24,6 +24,11 @@ h1{font-size:clamp(24px,3.2vw,30px);font-weight:400;letter-spacing:-.02em;line-h
 .tab-count{font-size:16px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--muted)}
 .tab[aria-selected="true"] .tab-count{color:var(--accent);font-weight:400}
 .tab-count:empty{display:none}
+.tab-update{display:none;flex:none;width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.tab-update>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+main:has(#panel-cli tr[data-row][data-tool]) #tab-cli .tab-update,
+main:has(#panel-plugins [data-updatable="1"][data-update-status="update_available"]) #tab-plugins .tab-update,
+main:has(#panel-skills .summary.up) #tab-skills .tab-update{display:inline-block}
 section[hidden]{display:none}
 .lang{font:inherit;font-weight:400;min-height:36px;padding:4px 14px;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:6px;background:transparent;color:var(--accent);cursor:pointer;touch-action:manipulation;transition:background-color .15s ease,border-color .15s ease,color .15s ease,opacity .15s ease}
 .lang:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:var(--accent)}
@@ -175,9 +180,9 @@ main button.acv-up:active:not(:disabled),main button.plg-up:active:not(:disabled
 </style></head><body><main>
 <div class="title-row"><h1>AI Tool Updates</h1>@@language_button@@</div><p class="top">@@time@@ · ai-cli-version @@version@@</p>
 <div class="tabs" role="tablist" aria-label="AI Tool Updates">
-<button type="button" class="tab" role="tab" id="tab-cli" aria-selected="true" aria-controls="panel-cli" data-tab="cli">@@i18n_tab_cli@@</button>
-<button type="button" class="tab" role="tab" id="tab-plugins" aria-selected="false" aria-controls="panel-plugins" data-tab="plugins">@@i18n_tab_plugins@@<span class="tab-count" id="plugins-tab-count">@@plugins_count@@</span></button>
-<button type="button" class="tab" role="tab" id="tab-skills" aria-selected="false" aria-controls="panel-skills" data-tab="skills">@@i18n_tab_skills@@<span class="tab-count" id="skills-tab-count">@@skills_count@@</span></button>
+<button type="button" class="tab" role="tab" id="tab-cli" aria-selected="true" aria-controls="panel-cli" data-tab="cli">@@i18n_tab_cli@@<span class="tab-update"><span>@@i18n_tab_has_update@@</span></span></button>
+<button type="button" class="tab" role="tab" id="tab-plugins" aria-selected="false" aria-controls="panel-plugins" data-tab="plugins">@@i18n_tab_plugins@@<span class="tab-count" id="plugins-tab-count">@@plugins_count@@</span><span class="tab-update"><span>@@i18n_tab_has_update@@</span></span></button>
+<button type="button" class="tab" role="tab" id="tab-skills" aria-selected="false" aria-controls="panel-skills" data-tab="skills">@@i18n_tab_skills@@<span class="tab-count" id="skills-tab-count">@@skills_count@@</span><span class="tab-update"><span>@@i18n_tab_has_update@@</span></span></button>
 </div>
 <section id="panel-cli" role="tabpanel" aria-labelledby="tab-cli">
 @@summary@@
