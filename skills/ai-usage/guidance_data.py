@@ -27,8 +27,38 @@ def _pair(choice):
     return pair
 
 
+def _bilingual(value, label):
+    if not isinstance(value, dict) or not all(isinstance(value.get(lang), str) and value[lang].strip() for lang in ("en", "zh")):
+        raise ValueError(f"{label} must have non-empty en and zh text")
+    return {"en": value["en"], "zh": value["zh"]}
+
+
+def _parse_key_share(raw):
+    if not isinstance(raw, dict):
+        raise ValueError("keyShare must be an object")
+    tag = _bilingual(raw.get("tag"), "keyShare.tag")
+    raw_items = raw.get("items")
+    if not isinstance(raw_items, list) or not raw_items:
+        raise ValueError("keyShare.items must be a non-empty list")
+    items = [
+        {"lead": _bilingual(item.get("lead"), "keyShare.item.lead"),
+         "body": _bilingual(item.get("body"), "keyShare.item.body")}
+        for item in raw_items
+    ]
+    raw_sources = raw.get("sources", [])
+    if not isinstance(raw_sources, list):
+        raise ValueError("keyShare.sources must be a list")
+    sources = []
+    for source in raw_sources:
+        url = source.get("url") if isinstance(source, dict) else None
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise ValueError("keyShare source url must use https://")
+        sources.append({"label": _bilingual(source.get("label"), "keyShare.source.label"), "url": url})
+    return {"tag": tag, "items": items, "sources": sources}
+
+
 def _parse(personal):
-    """(daily, roles, excluded Gemini picks), validated."""
+    """(daily, roles, excluded Gemini picks, optional keyShare), validated."""
     daily = {choice["provider"]: _pair(choice) for choice in personal["daily"]}
     if not {"claude", "codex", "gemini"}.issubset(daily):
         raise ValueError("daily choices need claude, codex and gemini")
@@ -43,11 +73,13 @@ def _parse(personal):
         roles.append({**role, "models": models})
     if not {"Reviewer", "Security"}.issubset({role["role"] for role in roles}):
         raise ValueError("roles need Reviewer and Security")
-    return daily, roles, set(personal["excludedGeminiPicks"])
+    key_share = _parse_key_share(personal["keyShare"]) if "keyShare" in personal else None
+    return daily, roles, set(personal["excludedGeminiPicks"]), key_share
 
 
-DAILY_CHOICES, ROLE_ASSIGNMENTS, EXCLUDED_GEMINI_PICKS = _parse(
+DAILY_CHOICES, ROLE_ASSIGNMENTS, EXCLUDED_GEMINI_PICKS, _INITIAL_KEY_SHARE = _parse(
     json.loads((_DATA / "personal-choices.json").read_text(encoding="utf-8")))
+KEY_SHARE = _INITIAL_KEY_SHARE or {"tag": {"en": "", "zh": ""}, "items": [], "sources": []}
 
 
 def refresh_live(timeout=3):
@@ -55,7 +87,7 @@ def refresh_live(timeout=3):
     try:
         request = urllib.request.Request(LIVE_URL, headers={"User-Agent": "ai-usage"})
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            daily, roles, excluded = _parse(json.loads(response.read().decode("utf-8")))
+            daily, roles, excluded, key_share = _parse(json.loads(response.read().decode("utf-8")))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return False
     DAILY_CHOICES.clear()
@@ -63,4 +95,7 @@ def refresh_live(timeout=3):
     ROLE_ASSIGNMENTS[:] = roles
     EXCLUDED_GEMINI_PICKS.clear()
     EXCLUDED_GEMINI_PICKS.update(excluded)
+    if key_share is not None:
+        KEY_SHARE.clear()
+        KEY_SHARE.update(key_share)
     return True

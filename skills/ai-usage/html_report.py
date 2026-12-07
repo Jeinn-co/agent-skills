@@ -18,7 +18,7 @@ from portable import report_timezone
 I18N = ReportI18n(SKILL_DIR, "ai-usage-lang")
 
 import guidance_data
-from guidance_data import DAILY_CHOICES, EXCLUDED_GEMINI_PICKS, GEMINI_MODELS, ROLE_ASSIGNMENTS
+from guidance_data import DAILY_CHOICES, EXCLUDED_GEMINI_PICKS, GEMINI_MODELS, KEY_SHARE, ROLE_ASSIGNMENTS
 
 PROVIDER_CLI = {"CLAUDE": "claude", "CHATGPT": "codex", "GROK": "grok", "MUSE": "muse",
                 "GEMINI": "agy"}
@@ -527,6 +527,37 @@ def role_rows():
     return "".join(rows)
 
 
+def _inline_code(text):
+    parts = re.split(r"`([^`]+)`", text)
+    return "".join("<code>%s</code>" % esc(part) if i % 2 else esc(part) for i, part in enumerate(parts))
+
+
+def _bi_html(en_html, zh_html):
+    return '<span class="l-en">%s</span><span class="l-zh">%s</span>' % (en_html, zh_html)
+
+
+def key_share_html():
+    """Render the Notion-synced Important Note tag, bullet list, and source links."""
+    tag = _bi_html(esc(KEY_SHARE["tag"]["en"]), esc(KEY_SHARE["tag"]["zh"]))
+    items = "".join(
+        "<li>%s</li>" % _bi_html(
+            "<b>%s</b> · %s" % (esc(item["lead"]["en"]), _inline_code(item["body"]["en"])),
+            "<b>%s</b> · %s" % (esc(item["lead"]["zh"]), _inline_code(item["body"]["zh"])),
+        )
+        for item in KEY_SHARE["items"]
+    )
+    en_links = " · ".join(
+        '<a href="%s" target="_blank" rel="noopener">%s</a>' % (esc(s["url"]), esc(s["label"]["en"]))
+        for s in KEY_SHARE["sources"]
+    )
+    zh_links = " · ".join(
+        '<a href="%s" target="_blank" rel="noopener">%s</a>' % (esc(s["url"]), esc(s["label"]["zh"]))
+        for s in KEY_SHARE["sources"]
+    )
+    sources = '<p class="foot">%s</p>' % _bi_html(en_links, zh_links) if KEY_SHARE["sources"] else ""
+    return tag, items, sources
+
+
 def render(raw, now=None, loading=False):
     """The whole page; `loading` shows every card and the bench table as skeletons."""
     now = now or datetime.datetime.now()
@@ -541,9 +572,11 @@ def render(raw, now=None, loading=False):
     security = next(role["models"]["gemini"] for role in ROLE_ASSIGNMENTS if role["role"] == "Security")
     policy = bi("role_policy", daily=choices["gemini"], security=esc(" / ".join(security)),
                 excluded=esc(", ".join(GEMINI_MODELS[model]["name"] for model in sorted(EXCLUDED_GEMINI_PICKS))))
+    share_tag, share_items, share_sources = key_share_html()
     for key, value in (("time", esc(now.strftime("%m-%d %H:%M"))), ("version", esc(data["version"])),
                        ("cards", cards), ("bench", bench_rows(data, loading)), ("roles", role_rows()),
                        ("role_policy", policy),
+                       ("key_share_tag", share_tag), ("key_share_items", share_items), ("key_share_sources", share_sources),
                        ("skipped", skipped), ("compare", esc(COMPARE)), ("dark", DARK),
                        ("expiry_script", EXPIRY_SCRIPT), ("language_button", I18N.language_button), ("lang_head", LANG_HEAD),
                        ("lang_script", LANG_SCRIPT)):

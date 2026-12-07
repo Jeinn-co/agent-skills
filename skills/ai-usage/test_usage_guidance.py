@@ -20,13 +20,14 @@ class LiveChoicesTests(unittest.TestCase):
         import guidance_data
         self.data = guidance_data
         saved = (dict(guidance_data.DAILY_CHOICES), list(guidance_data.ROLE_ASSIGNMENTS),
-                 set(guidance_data.EXCLUDED_GEMINI_PICKS))
+                 set(guidance_data.EXCLUDED_GEMINI_PICKS), copy.deepcopy(guidance_data.KEY_SHARE))
 
         def restore():
-            daily, roles, excluded = saved
+            daily, roles, excluded, key_share = saved
             guidance_data.DAILY_CHOICES.clear(); guidance_data.DAILY_CHOICES.update(daily)
             guidance_data.ROLE_ASSIGNMENTS[:] = roles
             guidance_data.EXCLUDED_GEMINI_PICKS.clear(); guidance_data.EXCLUDED_GEMINI_PICKS.update(excluded)
+            guidance_data.KEY_SHARE.clear(); guidance_data.KEY_SHARE.update(key_share)
         self.addCleanup(restore)
 
     def serve(self, body):
@@ -37,10 +38,18 @@ class LiveChoicesTests(unittest.TestCase):
         import json
         live = json.loads((Path(self.data.__file__).with_name('data') / 'personal-choices.json').read_text(encoding='utf-8'))
         live['daily'][1] = {'provider': 'codex', 'model': 'GPT-9 Sol', 'effort': 'low'}
+        live['keyShare'] = {
+            'tag': {'en': '2026-12-08 · Live Note', 'zh': '2026-12-08 · 即時提示'},
+            'items': [{'lead': {'en': 'Test <x>', 'zh': '測試'}, 'body': {'en': 'Run `/compact`.', 'zh': '跑 `/compact`。'}}],
+            'sources': [{'label': {'en': 'Ref', 'zh': '來源'}, 'url': 'https://example.com/ref'}],
+        }
         with self.serve(json.dumps(live)):
             self.assertTrue(self.data.refresh_live())
         page = html_report.render('')
         self.assertIn('Codex GPT-9 Sol / low.', page)
+        self.assertIn('2026-12-08 · 即時提示', page)
+        self.assertIn('<b>Test &lt;x&gt;</b> · Run <code>/compact</code>.', page)
+        self.assertIn('https://example.com/ref', page)
         self.assertNotIn('CLI defaults', page)
 
     def test_invalid_or_unreachable_choices_keep_the_bundled_ones(self):
@@ -55,7 +64,9 @@ class LiveChoicesTests(unittest.TestCase):
         missing_security['roles'].pop('security')
         missing_claude = copy.deepcopy(base)
         missing_claude['daily'] = [c for c in missing_claude['daily'] if c['provider'] != 'claude']
-        for broken in (missing_reviewer, missing_security, missing_claude):
+        bad_share = copy.deepcopy(base)
+        bad_share['keyShare']['sources'] = [{'label': {'en': 'Bad', 'zh': '壞'}, 'url': 'javascript:alert(1)'}]
+        for broken in (missing_reviewer, missing_security, missing_claude, bad_share):
             with self.serve(json.dumps(broken)):
                 self.assertFalse(self.data.refresh_live())
         with patch('urllib.request.urlopen', side_effect=OSError('offline')):
