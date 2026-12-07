@@ -13,6 +13,12 @@ class ReportI18n:
             common = json.loads((self.folder / "locales/common" / filename).read_text(encoding="utf-8"))
             local = json.loads((self.folder / "locales" / filename).read_text(encoding="utf-8"))
             self.resources[language] = {**common, **local}
+        # A native plugin update can replace this directory while the report server is running.
+        self._assets = {
+            name: (self.folder / "assets" / name).read_text(encoding="utf-8")
+            for name in ("globe.svg", "report-toolbar.html", "i18next.min.js",
+                         "report-language.js", "language-button.js")
+        }
 
     def text(self, key, language="en", **values):
         """Values are already escaped when the destination is HTML."""
@@ -38,19 +44,19 @@ class ReportI18n:
 
     @property
     def globe(self):
-        return (self.folder / "assets/globe.svg").read_text(encoding="utf-8").strip()
+        return self._assets["globe.svg"].strip()
 
     def toolbar(self, extra_buttons=""):
-        markup = (self.folder / "assets/report-toolbar.html").read_text(encoding="utf-8")
+        markup = self._assets["report-toolbar.html"]
         markup = markup.replace("@@globe@@", self.globe).replace("@@extra_buttons@@", extra_buttons)
         return re.sub(r"@@(\w+)@@", lambda match: self.text(match[1]), markup)
 
     def head(self):
-        library = (self.folder / "assets/i18next.min.js").read_text(encoding="utf-8")
-        runtime = (self.folder / "assets/report-language.js").read_text(encoding="utf-8")
+        library = self._assets["i18next.min.js"]
+        runtime = self._assets["report-language.js"]
         resources = {language: {"translation": messages} for language, messages in self.resources.items()}
         payload = json.dumps({"storageKey": self.storage_key, "resources": resources}, ensure_ascii=False).replace("<", "\\u003c")
         return library + "\n;window.reportLocale = " + payload + ";\n" + runtime
 
     def language_script(self):
-        return (self.folder / "assets/language-button.js").read_text(encoding="utf-8")
+        return self._assets["language-button.js"]

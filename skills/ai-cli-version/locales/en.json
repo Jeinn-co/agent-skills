@@ -79,6 +79,7 @@
   "confirm_running": "Updating plugins…",
   "plugins_result_summary": "Updated {{ok}}/{{total}} plugin(s) · {{changed}} version changed",
   "reports_restarting": "Reconnecting affected reports…",
+  "inventory_report_error": "Could not refresh the saved report ({{error}}).",
   "report_stale_ai-usage": "The existing AI Usage page may stop refreshing. Rerun /ai-usage to reopen it.",
   "report_stale_ai-cli-version": "The existing AI Tool Updates page may stop refreshing. Rerun /ai-cli-version to reopen it.",
   "tree_skills": "skills",

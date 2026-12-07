@@ -310,6 +310,9 @@ const renderResultsBanner = kind => {
   banner.className = "summary " + (s.ok ? "ok" : "bad") + " plugin-result-banner";
   banner.textContent = t(inv.summaryText, {ok: s.okCount, total: s.total, changed: s.changed});
   if (s.error) banner.appendChild(textEl("div", "acv-err", t("update_failed") + s.error));
+  if (s.reportError) {
+    banner.appendChild(textEl("div", "", t("inventory_report_error", {error: s.reportError})));
+  }
   if (s.restarting) banner.appendChild(textEl("div", "", t("reports_restarting")));
   for (const report of s.invalidatedReports) {
     banner.appendChild(textEl("div", "", t("report_stale_" + report)));
@@ -540,6 +543,7 @@ const runInventoryUpdate = async ({kind, items, fingerprints}) => {
     for (const item of results) inv.results.set(inv.idOf(item), item);
     inv.summary = {
       running: false, ok: Boolean(res.ok), total: res.selected_count ?? items.length, error: res.error,
+      reportError: res.report_error,
       okCount: results.filter(r => r.ok).length,
       changed: results.filter(r => r.ok && r.changed).length,
       restarting: Object.keys(restarting).length > 0,

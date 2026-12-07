@@ -61,6 +61,19 @@ class ReportResourcesTests(unittest.TestCase):
         with self.assertRaisesRegex(KeyError, "Unknown translation"):
             catalog.text("missing_translation")
 
+    def test_running_report_keeps_assets_when_plugin_files_are_replaced(self):
+        source = ROOT / "skills" / "ai-cli-version"
+        with tempfile.TemporaryDirectory() as folder:
+            installed = Path(folder) / "ai-cli-version"
+            shutil.copytree(source / "assets", installed / "assets")
+            shutil.copytree(source / "locales", installed / "locales")
+            catalog = resources.ReportI18n(installed, "upgrade-test")
+            head, toolbar, script = catalog.head(), catalog.toolbar(), catalog.language_script()
+            installed.rename(installed.with_name("removed-plugin"))
+            self.assertEqual(catalog.head(), head)
+            self.assertEqual(catalog.toolbar(), toolbar)
+            self.assertEqual(catalog.language_script(), script)
+
     def test_distributed_resources_match_their_canonical_sources(self):
         for skill in ("ai-usage", "ai-cli-version"):
             for canonical, installed in (

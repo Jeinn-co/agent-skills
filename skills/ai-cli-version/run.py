@@ -945,19 +945,19 @@ def serve():
                 except Exception as exc:  # noqa: BLE001
                     result = {"ok": False, "error": str(exc) or type(exc).__name__, "results": []}
                 data = result.get(kind)
+                report_error = ""
                 try:
                     if not data:
                         data = inv["load"]()
                     save(kind, data)
                 except Exception as exc:  # noqa: BLE001
-                    data = current(kind)
-                    result["ok"] = False
-                    if not result.get("error"):
-                        result["error"] = str(exc) or type(exc).__name__
+                    data = data or current(kind)
+                    report_error = str(exc) or type(exc).__name__
                 invalidated, replacements = report_update_effects(reports_before)
                 response = answer(
                     kind, data, ok=bool(result.get("ok")), error=result.get("error", ""),
                     results=result.get("results", []), selected_count=len(items),
+                    report_error=report_error,
                     invalidated_reports=invalidated,
                     restarting_reports={name: token for name, (_, token) in replacements.items()},
                 )
