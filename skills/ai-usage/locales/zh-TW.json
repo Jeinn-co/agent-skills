@@ -10,7 +10,7 @@
   "key_share_tip": "<b>管理長對話：</b>用 <code>/context</code> 查看上下文大小，用 <code>/compact</code> 摘要較早的對話。換到無關任務時另開新對話。",
   "key_share_sources": "<a href=\"https://x.com/_mohansolo/status/2129336314948681895\" target=\"_blank\" rel=\"noopener\">12/06 Gemini 額度重置公告</a> · <a href=\"https://github.com/google-antigravity/antigravity-cli/issues/2306\" target=\"_blank\" rel=\"noopener\">長對話快取未命中回報（#2306）</a> · <a href=\"https://antigravity.google/docs/learn/context-and-tokens\" target=\"_blank\" rel=\"noopener\">上下文管理指南</a>",
   "my_usage": "我的用法與派工原則",
-  "my_usage_choices": "Claude Code 主要用 {{claude}}。<br>Codex 用 {{codex}}。<br>Antigravity 用 {{gemini}}。",
+  "my_usage_choices": "Claude Code 主要用 {{claude}}。<br>Codex 用 {{codex}}。上下文達 400k token 時自動壓縮。<br>Antigravity 用 {{gemini}}。",
   "my_usage_note": "預設單主線＋Skills 完成；卡住先查阻塞，再升 effort／model。",
   "workflow_intro": "分工（<a href=\"https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop\" target=\"_blank\" rel=\"noopener\">Anthropic 指南</a>）：開發與設計留主線，審查、QA 與安全掃描及海量只讀探索才開乾淨 subagent。",
   "badge_main_loop": "主線 + Skills",
