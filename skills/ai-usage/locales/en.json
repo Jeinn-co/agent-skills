@@ -10,7 +10,7 @@
   "key_share_tip": "<b>Managing long conversations:</b> Use <code>/context</code> to see how much context you are using and <code>/compact</code> to summarize older turns. Start a new conversation for unrelated tasks.",
   "key_share_sources": "<a href=\"https://x.com/_mohansolo/status/2129336314948681895\" target=\"_blank\" rel=\"noopener\">Dec 6 Gemini quota reset announcement</a> · <a href=\"https://github.com/google-antigravity/antigravity-cli/issues/2306\" target=\"_blank\" rel=\"noopener\">Long-context cache miss report (#2306)</a> · <a href=\"https://antigravity.google/docs/learn/context-and-tokens\" target=\"_blank\" rel=\"noopener\">Context guide</a>",
   "my_usage": "My usage & workflow",
-  "my_usage_choices": "Claude Code mainly {{claude}}.<br>Codex {{codex}}. It automatically compacts the conversation when context reaches 400k tokens.<br>Antigravity uses {{gemini}}.",
+  "my_usage_choices": "Claude Code mainly {{claude}}.<br>Codex {{codex}}.<br>Antigravity uses {{gemini}}.<br>All three CLIs are configured to auto-compact at 400k tokens.",
   "my_usage_note": "Default to a single main loop + Skills; check for blockers first if stuck, then raise effort or model.",
   "workflow_intro": "Routing (<a href=\"https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop\" target=\"_blank\" rel=\"noopener\">Anthropic guide</a>): dev and UI/UX stay in the main loop; clean subagents are for review/QA, security, or heavy read-only search.",
   "badge_main_loop": "Main loop + Skills",
