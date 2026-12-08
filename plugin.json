@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "jeinn",
-  "version": "0.7.8",
+  "version": "0.7.9",
   "description": "Report AI usage, check CLI versions, manage agent roles, and clean up tooling artifacts.",
   "author": {
     "name": "Jeinn"
