@@ -128,6 +128,9 @@ REFRESH_ICON = ('<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">'
 CHEVRON_ICON = ('<svg class="chev" viewBox="0 0 16 16" aria-hidden="true">'
                 '<path d="M4.5 6.25 8 9.75l3.5-3.5"/></svg>')
 
+# Header status light (Material Symbols names): used up / 5h and weekly both ahead of pace / fine.
+LIGHT_ICONS = {"stop": "block", "warn": "error", "ok": "check_circle"}
+
 
 def window_label(label):
     """A window's label; `week` also reads in Chinese, the rest are names or `5h`."""
@@ -291,16 +294,47 @@ TIMED_OUT = "usage call timed out"
 GEMINI_POOLS = (("gemini", "Gemini Models"), ("argon", "Gemini 4 Argon"), ("cl+gpt", "Claude / GPT"))
 
 
+def _minutes_left(when, now, timezone=None):
+    """A window's reset time (None when only coarse) and minutes left until it (None if unknown)."""
+    if not when:
+        return None, None
+    reset_at = quota_reset_time(when, now, timezone)
+    if reset_at is not None:
+        return reset_at, max(0, (reset_at.timestamp() - now.timestamp()) / 60)
+    coarse = re.search(r"\((\d+)d(\d+)h\)", when)
+    return None, int(coarse[1]) * 1440 + int(coarse[2]) * 60 if coarse else None
+
+
+def status_light(p, now, timezone=None):
+    """`stop` when any window is used up; `warn` when a 5h and a weekly window of one pool
+    (Gemini: per pool, others: the whole provider) both run ahead of the time spent; else `ok`."""
+    if any(w["pct"] >= 100 for w in p["windows"]):
+        return "stop"
+    ahead = {}
+    for w in p["windows"]:
+        total = w.get("duration")
+        if total not in (FIVE_HOURS, WEEK_MINUTES):
+            continue
+        _, left = _minutes_left(w["reset"], now, timezone)
+        if left is None:
+            continue
+        elapsed = 100 - max(0.0, min(100.0, left * 100.0 / total))
+        if w["pct"] > elapsed:
+            ahead.setdefault(w["label"] if p["id"] == "GEMINI" else "", set()).add(total)
+    return "warn" if any(len(kinds) == 2 for kinds in ahead.values()) else "ok"
+
+
+def _status_light_html(state):
+    return ('<span class="light light-%s" role="img"><span class="material-symbols-rounded" aria-hidden="true">%s</span>'
+            '<span class="sr">%s</span></span>'
+            % (state, LIGHT_ICONS[state], bi("light_" + state)))
+
+
 def _append_window(rows, w, now, label=None, *, timezone=None):
     """Append one quota bar row and its time-remaining track."""
     when = w["reset"]
     shown = clock(when, now) if when else ""
-    reset_at = quota_reset_time(when, now, timezone) if when else None
-    if reset_at is not None:
-        left = max(0, (reset_at.timestamp() - now.timestamp()) / 60)
-    else:
-        coarse = re.search(r"\((\d+)d(\d+)h\)", when)
-        left = int(coarse[1]) * 1440 + int(coarse[2]) * 60 if coarse else None
+    reset_at, left = _minutes_left(when, now, timezone)
     total = w.get("duration")
     # Draw a scale only for a period explicitly reported or known by the provider.
     share = max(0.0, min(100.0, left * 100.0 / total)) if left is not None and total is not None else None
@@ -342,12 +376,7 @@ def _reset_summary_html(p, now, *, timezone=None):
         if not when:
             continue
         shown = clock(when, now)
-        reset_at = quota_reset_time(when, now, timezone)
-        if reset_at is not None:
-            left = max(0, (reset_at.timestamp() - now.timestamp()) / 60)
-        else:
-            coarse = re.search(r"\((\d+)d(\d+)h\)", when)
-            left = int(coarse[1]) * 1440 + int(coarse[2]) * 60 if coarse else None
+        reset_at, left = _minutes_left(when, now, timezone)
         stamp = ' data-chip-reset="%d"' % int(reset_at.timestamp() * 1000) if reset_at is not None else ""
         left_html = (' <span class="chip-left">(<span data-chip-remaining>%s</span>)</span>'
                      % bi("remaining", duration=left_duration(int(left)))
@@ -442,12 +471,13 @@ def card(p, now, loading=False):
                % (REFRESH_ICON, bi('refresh')))
     toggle = ('<button type="button" class="card-toggle" data-card-toggle aria-expanded="true" '
               'aria-label="Toggle %s">%s</button>' % (esc(p["name"]), CHEVRON_ICON))
-    resets_summary = "" if loading else _reset_summary_html(
-        p, now, timezone=report_timezone() if p["id"] == "CLAUDE" else None)
-    return ('<section class="card" data-id="%s"%s><header>%s<h2>%s%s</h2><span class="plan">%s</span>%s%s%s</header>%s'
+    header_tz = report_timezone() if p["id"] == "CLAUDE" and not loading else None
+    resets_summary = "" if loading else _reset_summary_html(p, now, timezone=header_tz)
+    light = "" if loading or not p["windows"] else _status_light_html(status_light(p, now, header_tz))
+    return ('<section class="card" data-id="%s"%s><header>%s%s<h2>%s%s</h2><span class="plan">%s</span>%s%s%s</header>%s'
             '<div class="now">%s%s</div></section>'
             % (esc(p["id"]), " data-timeout" if timed_out and not loading else "",
-               toggle, logo(PROVIDER_CLI[p["id"]]), esc(p["name"]), "…" if loading else esc(p["plan"]),
+               toggle, light, logo(PROVIDER_CLI[p["id"]]), esc(p["name"]), "…" if loading else esc(p["plan"]),
                resets_summary, link, refresh, "".join(rows), bi('now_label'), now_line))
 
 
