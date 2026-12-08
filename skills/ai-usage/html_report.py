@@ -571,8 +571,8 @@ def key_share_html():
     tag = _bi_html(esc(KEY_SHARE["tag"]["en"]), esc(KEY_SHARE["tag"]["zh"]))
     items = "".join(
         "<li>%s</li>" % _bi_html(
-            "<b>%s</b> · %s" % (esc(item["lead"]["en"]), _inline_code(item["body"]["en"])),
-            "<b>%s</b> · %s" % (esc(item["lead"]["zh"]), _inline_code(item["body"]["zh"])),
+            "%s · %s" % (esc(item["lead"]["en"]), _inline_code(item["body"]["en"])),
+            "%s · %s" % (esc(item["lead"]["zh"]), _inline_code(item["body"]["zh"])),
         )
         for item in KEY_SHARE["items"]
     )
@@ -599,6 +599,8 @@ def render(raw, now=None, loading=False):
     page = I18N.template(PAGE)
     choices = {provider: esc(model + " / " + effort) for provider, (model, effort) in DAILY_CHOICES.items()}
     page = page.replace("@@my_usage_choices@@", bi("my_usage_choices", **choices))
+    page = page.replace("@@my_usage_tips@@", "".join(
+        '<ul class="l-%s">%s</ul>' % (lang, I18N.text("my_usage_tips", lang)) for lang in ("en", "zh")))
     security = next(role["models"]["gemini"] for role in ROLE_ASSIGNMENTS if role["role"] == "Security")
     policy = bi("role_policy", daily=choices["gemini"], security=esc(" / ".join(security)),
                 excluded=esc(", ".join(GEMINI_MODELS[model]["name"] for model in sorted(EXCLUDED_GEMINI_PICKS))))

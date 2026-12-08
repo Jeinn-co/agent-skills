@@ -93,6 +93,7 @@ code{font-size:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,mo
 .key-share-tag{font-weight:500;color:var(--muted);background:var(--pill-bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;line-height:1.4}
 .key-share ul{margin:0;padding:0 0 0 18px;display:grid;gap:8px}
 .key-share li strong{color:var(--text)}
+.usage-tips{color:var(--muted);border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}.usage-tips p{margin:0 0 6px}.usage-tips ul{margin:0;padding:0 0 0 18px;display:grid;gap:4px}
 .std{color:var(--muted);margin:0 0 16px;max-width:76ch}
 .lead{margin:0}.lead+.foot{max-width:none;border-top:1px dashed var(--line);padding-top:14px;margin-top:18px}
 .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;margin:0 calc(-1 * var(--pad));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -137,6 +138,7 @@ main{padding-inline:16px}
 <section class="panel"><h2>@@i18n_my_usage@@</h2>
 <p class="lead">@@my_usage_choices@@</p>
 <p class="foot">@@i18n_my_usage_note@@</p>
+<div class="usage-tips"><p>@@i18n_my_usage_tips_title@@</p>@@my_usage_tips@@</div>
 <hr>
 <p class="std">@@i18n_workflow_intro@@</p>
 <div class="tablewrap"><table class="usage-guide"><thead><tr><th>@@i18n_role_responsibility@@</th><th class="anth">Claude Code</th><th class="oai">Codex</th><th class="gemini">Antigravity</th></tr></thead><tbody>

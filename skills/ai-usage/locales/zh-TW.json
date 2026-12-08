@@ -6,6 +6,8 @@
   "key_share_title": "AI 廠商重要公告",
   "my_usage": "我的用法與派工原則",
   "my_usage_choices": "Claude Code 主要用 {{claude}}。<br>Codex 用 {{codex}}。<br>Antigravity 用 {{gemini}}。<br>三個 CLI 的自動壓縮門檻都設為 400k tokens。",
+  "my_usage_tips_title": "Token 使用原則",
+  "my_usage_tips": "<li>切換無關任務時另開新 session，不沿用既有 context。</li><li>閒置超過 prompt cache 時效後再續接，cache 失效會使整段 context 重新計算並計費；時效因平台而異，Claude Code 主代理為 1 小時，Anthropic API 預設 5 分鐘。</li><li>與專案無關的外部 CLI 派工（<code>claude -p</code>、<code>codex exec</code>、<code>agy -p</code>）從暫存目錄啟動，避免載入專案層級的規則檔、設定與 MCP server；全域 MCP 不受影響，Claude Code 需另加 <code>--strict-mcp-config</code>。</li><li>工具選用：能用前者完成就不用後者，script &gt; hook &gt; CLI &gt; skills &gt; MCP。</li>",
   "my_usage_note": "預設單主線＋Skills 完成；卡住先查阻塞，再升 effort／model。",
   "workflow_intro": "分工（<a href=\"https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop\" target=\"_blank\" rel=\"noopener\">Anthropic 指南</a>）：開發與設計留主線，審查、QA 與安全掃描及海量只讀探索才開乾淨 subagent。",
   "badge_main_loop": "主線 + Skills",

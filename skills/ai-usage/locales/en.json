@@ -6,6 +6,8 @@
   "key_share_title": "AI vendor announcements",
   "my_usage": "My usage & workflow",
   "my_usage_choices": "Claude Code mainly {{claude}}.<br>Codex {{codex}}.<br>Antigravity uses {{gemini}}.<br>All three CLIs are configured to auto-compact at 400k tokens.",
+  "my_usage_tips_title": "Token usage principles",
+  "my_usage_tips": "<li>Start a new session when switching to an unrelated task instead of reusing the existing context.</li><li>Resuming after the prompt cache expires reprocesses and rebills the full context; the TTL varies by platform: 1 hour for the Claude Code main agent, 5 minutes by default on the Anthropic API.</li><li>Launch project-unrelated external CLI dispatches (<code>claude -p</code>, <code>codex exec</code>, <code>agy -p</code>) from a temp directory to skip project-level rule files, settings and MCP servers; global MCP still loads, so Claude Code also needs <code>--strict-mcp-config</code>.</li><li>Tool choice: use the first option that can do the job, script &gt; hook &gt; CLI &gt; skills &gt; MCP.</li>",
   "my_usage_note": "Default to a single main loop + Skills; check for blockers first if stuck, then raise effort or model.",
   "workflow_intro": "Routing (<a href=\"https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop\" target=\"_blank\" rel=\"noopener\">Anthropic guide</a>): dev and UI/UX stay in the main loop; clean subagents are for review/QA, security, or heavy read-only search.",
   "badge_main_loop": "Main loop + Skills",
