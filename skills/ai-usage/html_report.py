@@ -567,8 +567,7 @@ def _bi_html(en_html, zh_html):
 
 
 def key_share_html():
-    """Render the Notion-synced Important Note tag, bullet list, and source links."""
-    tag = _bi_html(esc(KEY_SHARE["tag"]["en"]), esc(KEY_SHARE["tag"]["zh"]))
+    """Render the Notion-synced announcement bullet list and source links."""
     items = "".join(
         "<li>%s</li>" % _bi_html(
             "%s · %s" % (esc(item["lead"]["en"]), _inline_code(item["body"]["en"])),
@@ -585,7 +584,7 @@ def key_share_html():
         for s in KEY_SHARE["sources"]
     )
     sources = '<p class="foot">%s</p>' % _bi_html(en_links, zh_links) if KEY_SHARE["sources"] else ""
-    return tag, items, sources
+    return items, sources
 
 
 def render(raw, now=None, loading=False):
@@ -604,11 +603,11 @@ def render(raw, now=None, loading=False):
     security = next(role["models"]["gemini"] for role in ROLE_ASSIGNMENTS if role["role"] == "Security")
     policy = bi("role_policy", daily=choices["gemini"], security=esc(" / ".join(security)),
                 excluded=esc(", ".join(GEMINI_MODELS[model]["name"] for model in sorted(EXCLUDED_GEMINI_PICKS))))
-    share_tag, share_items, share_sources = key_share_html()
+    share_items, share_sources = key_share_html()
     for key, value in (("time", esc(now.strftime("%m-%d %H:%M"))), ("version", esc(data["version"])),
                        ("cards", cards), ("bench", bench_rows(data, loading)), ("roles", role_rows()),
                        ("role_policy", policy),
-                       ("key_share_tag", share_tag), ("key_share_items", share_items), ("key_share_sources", share_sources),
+                       ("key_share_items", share_items), ("key_share_sources", share_sources),
                        ("skipped", skipped), ("compare", esc(COMPARE)), ("dark", DARK),
                        ("expiry_script", EXPIRY_SCRIPT), ("language_button", I18N.language_button), ("lang_head", LANG_HEAD),
                        ("lang_script", LANG_SCRIPT)):

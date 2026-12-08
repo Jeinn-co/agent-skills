@@ -3,7 +3,7 @@
   "no_local_session": "沒有本機 session",
   "now_label": "目前：",
   "usage_page": "用量頁",
-  "key_share_title": "AI 廠商重要公告",
+  "key_share_title": "AI 廠商近期一週公告",
   "my_usage": "我的用法與派工原則",
   "my_usage_choices": "Claude Code 主要用 {{claude}}。<br>Codex 用 {{codex}}。<br>Antigravity 用 {{gemini}}。<br>三個 CLI 的自動壓縮門檻都設為 400k tokens。",
   "my_usage_tips_title": "Token 使用原則",
