@@ -213,5 +213,33 @@ class AntigravityCheckTests(unittest.TestCase):
         self.assertTrue(line.startswith("agy\tcheck failed ("), line)
 
 
+class UpstreamPluginDetectionTests(unittest.TestCase):
+    def test_detects_nested_plugin_manifests_from_marketplace_sources(self):
+        skill_dir = str(SCRIPT.parent)
+        if skill_dir not in sys.path:
+            sys.path.insert(0, skill_dir)
+        spec = importlib.util.spec_from_file_location("ai_cli_version_standalone", SCRIPT.parent / "standalone_skills.py")
+        standalone = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(standalone)
+
+        files = {
+            ".claude-plugin/marketplace.json": {"plugins": [{"name": "obsidian", "source": "./plugins/obsidian"}]},
+            ".agents/plugins/marketplace.json": {"plugins": [{"name": "obsidian", "source": {"source": "local", "path": "./plugins/obsidian"}}]},
+            "plugins/obsidian/.antigravity-plugin/plugin.json": {"name": "obsidian"},
+        }
+
+        class FakeClient:
+            def exists(self, _repo, rel):
+                return rel in files
+
+            def fetch_json(self, _repo, rel):
+                return (files.get(rel), None)
+
+        self.assertEqual(
+            standalone._detect_upstream_plugins(FakeClient(), "obsidianmd/obsidian-skills"),
+            ["claude", "codex", "agy"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

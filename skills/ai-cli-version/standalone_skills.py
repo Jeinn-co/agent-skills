@@ -31,6 +31,15 @@ UPSTREAM_PLUGIN_FILES = (
     ("codex", (".codex-plugin/plugin.json", ".agents/plugins/marketplace.json")),
     ("agy", (".antigravity-plugin/plugin.json", "plugin.json")),
 )
+MARKETPLACE_MANIFESTS = (
+    ".claude-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+)
+NESTED_PLUGIN_FILES = (
+    ("claude", (".claude-plugin/plugin.json",)),
+    ("codex", (".codex-plugin/plugin.json",)),
+    ("agy", (".antigravity-plugin/plugin.json", "plugin.json")),
+)
 STATUS_RANK = {"update_available": 0, "up_to_date": 1, "tracked": 2}
 
 
@@ -212,10 +221,45 @@ def _parallel(func, items, max_workers=8):
         return list(pool.map(func, items))
 
 
+def _marketplace_plugin_roots(client, repo):
+    """Unique relative plugin directories declared in root marketplace manifests."""
+    roots = []
+    seen = set()
+    for manifest in MARKETPLACE_MANIFESTS:
+        if not client.exists(repo, manifest):
+            continue
+        data, _ = client.fetch_json(repo, manifest)
+        for entry in (data.get("plugins") if isinstance(data, dict) else None) or ():
+            if not isinstance(entry, dict):
+                continue
+            src = entry.get("source")
+            raw = src if isinstance(src, str) else (src.get("path") if isinstance(src, dict) else None)
+            if not isinstance(raw, str) or "://" in raw:
+                continue
+            rel = raw.strip()
+            while rel.startswith("./"):
+                rel = rel[2:]
+            rel = rel.strip("/")
+            if not rel or rel == "." or ".." in rel.split("/") or rel in seen:
+                continue
+            seen.add(rel)
+            roots.append(rel)
+    return roots
+
+
 def _detect_upstream_plugins(client, repo):
     """Platforms ('claude', 'codex', 'agy') for which `repo` ships a plugin."""
-    return [platform for platform, paths in UPSTREAM_PLUGIN_FILES
-            if any(client.exists(repo, rel) for rel in paths)]
+    found = {
+        platform for platform, paths in UPSTREAM_PLUGIN_FILES
+        if any(client.exists(repo, rel) for rel in paths)
+    }
+    missing = [pair for pair in NESTED_PLUGIN_FILES if pair[0] not in found]
+    if missing:
+        roots = _marketplace_plugin_roots(client, repo)
+        for platform, paths in missing:
+            if any(client.exists(repo, "%s/%s" % (root, rel)) for root in roots for rel in paths):
+                found.add(platform)
+    return [platform for platform, _ in UPSTREAM_PLUGIN_FILES if platform in found]
 
 
 def _attach_upstream_plugins(client, skills):
