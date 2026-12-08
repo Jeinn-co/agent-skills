@@ -3,7 +3,7 @@
   "no_local_session": "no local session",
   "now_label": "Now: ",
   "usage_page": "Usage page",
-  "key_share_title": "Important Note",
+  "key_share_title": "AI vendor announcements",
   "my_usage": "My usage & workflow",
   "my_usage_choices": "Claude Code mainly {{claude}}.<br>Codex {{codex}}.<br>Antigravity uses {{gemini}}.<br>All three CLIs are configured to auto-compact at 400k tokens.",
   "my_usage_note": "Default to a single main loop + Skills; check for blockers first if stuck, then raise effort or model.",
