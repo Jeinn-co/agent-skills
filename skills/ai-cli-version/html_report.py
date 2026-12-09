@@ -329,11 +329,16 @@ def _render_plugin_group(g, cross_index):
                 skills = set(contents.get("skills") or []) | skill_versions.keys()
                 contents = {**contents, "skills": sorted(skills, key=str.lower)}
             acc_meta, acc_btn, acc_panel = _render_plugin_accordion(contents, panel_id, pname, skill_versions)
-            installed_cell = '<b>%s</b>' % esc(p.get("version") or "?")
             if runtime_version:
-                installed_cell += '<div class="sub">%s</div>' % bi(
-                    "plugins_shared_runtime", version=esc(runtime_version)
+                installed_cell = (
+                    '<div><b>%s</b></div><div class="sub">%s</div>'
+                    % (
+                        bi("plugins_shell_version", version=esc(p.get("version") or "?")),
+                        bi("plugins_shared_runtime", version=esc(runtime_version)),
+                    )
                 )
+            else:
+                installed_cell = '<b>%s</b>' % esc(p.get("version") or "?")
             acc_attrs = (
                 ' class="acc-row" data-acc-target="%s" data-open="false"' % esc(panel_id)
                 if acc_panel

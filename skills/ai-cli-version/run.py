@@ -542,7 +542,25 @@ def run_update(name, on_line=lambda line: None):
 
 def run_step(args, extra, on_line):
     """Run one updater command, streaming its lines to on_line. On Windows, System32
-    goes first on PATH: Git's GNU tar on PATH makes the Codex installer fail."""
+    goes first on PATH: Git's GNU tar on PATH makes the Codex installer fail.
+    When a Windows host job forbids breakaway, surface a clear prompt to run the
+    daemon updater in the user's own PowerShell instead of showing bare os error 5."""
+    if os.name == "nt" and args[-3:] == ["app-server", "daemon", "update"]:
+        blocked = False
+
+        def watch(line):
+            nonlocal blocked
+            if "must allow breakaway" in line:
+                blocked = True
+            on_line(line)
+
+        result = run_cmd(args, UPDATE_TIMEOUT, extra_env=extra, on_line=watch)
+        if not result["ok"] and blocked:
+            return {
+                "ok": False,
+                "error": "Windows host job blocked the daemon updater; run 'codex app-server daemon update' in your own PowerShell, then Refresh",
+            }
+        return result
     return run_cmd(args, UPDATE_TIMEOUT, extra_env=extra, on_line=on_line)
 
 

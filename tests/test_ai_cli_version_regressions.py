@@ -171,6 +171,43 @@ class CodexDaemonTests(unittest.TestCase):
         self.assertEqual([args for args, _ in plan],
                          [["codex", "update"], ["codex", "app-server", "daemon", "update"]])
 
+    def test_windows_breakaway_error_prompts_user_to_run_in_powershell(self):
+        run = load()
+        calls = []
+
+        def fake_run_cmd(args, timeout, extra_env=None, on_line=lambda line: None):
+            calls.append(args)
+            on_line("Error: failed to spawn detached app-server process (the Windows host job must allow breakaway)")
+            on_line("Access is denied. (os error 5)")
+            return {"ok": False, "error": "Access is denied. (os error 5)"}
+
+        with mock.patch.object(run.os, "name", "nt"), \
+                mock.patch.object(run, "run_cmd", side_effect=fake_run_cmd):
+            res = run.run_step(["codex.exe", "app-server", "daemon", "update"], {}, lambda _: None)
+        self.assertFalse(res["ok"])
+        self.assertEqual(calls, [["codex.exe", "app-server", "daemon", "update"]])
+        self.assertIn("codex app-server daemon update", res["error"])
+        self.assertIn("PowerShell", res["error"])
+
+    def test_non_windows_and_other_daemon_errors_keep_original_message(self):
+        run = load()
+
+        def fake_run_cmd(args, timeout, extra_env=None, on_line=lambda line: None):
+            on_line("must allow breakaway")
+            return {"ok": False, "error": "Access is denied. (os error 5)"}
+
+        with mock.patch.object(run.os, "name", "posix"), \
+                mock.patch.object(run, "run_cmd", side_effect=fake_run_cmd):
+            res = run.run_step(["codex", "app-server", "daemon", "update"], {}, lambda _: None)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["error"], "Access is denied. (os error 5)")
+
+        with mock.patch.object(run.os, "name", "nt"), \
+                mock.patch.object(run, "run_cmd", return_value={"ok": False, "error": "network timeout"}):
+            res = run.run_step(["codex.exe", "app-server", "daemon", "update"], {}, lambda _: None)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["error"], "network timeout")
+
 
 @unittest.skipIf(os.name == "nt", "POSIX fake executables are used")
 class AntigravityCheckTests(unittest.TestCase):
