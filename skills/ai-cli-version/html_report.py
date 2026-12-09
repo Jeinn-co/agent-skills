@@ -545,6 +545,10 @@ def render_skills_panel(skills_data=None, loading=False):
         mode = s.get("install_mode") or "unlinked"
         agents = s.get("agents") or []
         linked = [NAMES.get(a, a) for a in (s.get("linked_agents") or [])]
+        direct_keys = s.get("direct_agents")
+        if direct_keys is None:
+            direct_keys = ["agy", "codex"] if mode == "shared_direct" else []
+        direct = [NAMES.get(a, a) for a in direct_keys]
         separate = [NAMES.get(a, a) for a in (s.get("separate_agents") or [])]
         primary_key = s.get("primary")
         primary_name = (
@@ -561,9 +565,12 @@ def render_skills_panel(skills_data=None, loading=False):
                 lines.append('<div>%s</div>' % bi("skills_primary_label", primary=primary_name))
             if linked:
                 lines.append('<div class="sub">%s</div>' % bi("skills_link_label", agents=esc(", ".join(linked))))
+            if direct:
+                lines.append('<div class="sub">%s</div>' % bi("skills_direct_label", agents=esc(", ".join(direct))))
         elif mode == "shared_direct":
             lines.append('<div>%s</div>' % bi("skills_primary_label", primary=bi("skills_shared_hub")))
-            lines.append('<div class="sub">%s</div>' % bi("skills_mode_shared_direct"))
+            if direct:
+                lines.append('<div class="sub">%s</div>' % bi("skills_direct_label", agents=esc(", ".join(direct))))
         elif mode == "separate":
             if separate:
                 lines.append('<div>%s</div>' % bi("skills_separate_label", agents=esc(", ".join(separate))))
@@ -572,6 +579,8 @@ def render_skills_panel(skills_data=None, loading=False):
                 lines.append('<div>%s</div>' % bi("skills_primary_label", primary=primary_name))
             if linked:
                 lines.append('<div class="sub">%s</div>' % bi("skills_link_label", agents=esc(", ".join(linked))))
+            if direct:
+                lines.append('<div class="sub">%s</div>' % bi("skills_direct_label", agents=esc(", ".join(direct))))
             if separate:
                 lines.append('<div class="sub">%s</div>' % bi("skills_separate_label", agents=esc(", ".join(separate))))
         agents_html = "".join(lines)

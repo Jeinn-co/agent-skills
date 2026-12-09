@@ -21,6 +21,7 @@ FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---", re.DOTALL)
 VERSION_LINE_RE = re.compile(r'^\s*version\s*:\s*["\']?([^"\'\n#]+?)["\']?\s*$', re.MULTILINE)
 
 SHARED_ROOT = os.path.join(AGENTS_DIR, "skills")
+SHARED_DIRECT_AGENTS = ("agy", "codex")
 AGENT_ROOTS = (
     ("claude", os.path.join(CLAUDE_DIR, "skills")),
     ("codex", os.path.join(CODEX_DIR, "skills")),
@@ -174,6 +175,7 @@ def _skill_record(rec, lock_map):
     lock = lock_map.get(lock_name)
     repo, skill_path, folder_hash = _upstream(rec, lock)
     install_mode, primary, linked, separate = _install_layout(rec)
+    direct = [a for a in SHARED_DIRECT_AGENTS if a not in rec["agent_modes"]] if rec["shared_names"] else []
     strategy, args = _resolve_skill_updater(lock_name, rec["path"]) if repo else (None, None)
     lock_source = (lock.get("source"), lock.get("sourceUrl"), lock.get("sourceType")) if lock else None
     fingerprint = plan_fingerprint(
@@ -184,10 +186,11 @@ def _skill_record(rec, lock_map):
         "key": rec["key"],
         "name": lock_name or rec["name"],
         "path": rec["path"],
-        "agents": sorted(rec["agent_modes"]),
+        "agents": sorted(set(rec["agent_modes"]) | set(direct)),
         "agent_modes": rec["agent_modes"],
         "primary": primary,
         "linked_agents": linked,
+        "direct_agents": direct,
         "separate_agents": separate,
         "install_mode": install_mode,
         "in_shared": bool(rec["shared_names"]),

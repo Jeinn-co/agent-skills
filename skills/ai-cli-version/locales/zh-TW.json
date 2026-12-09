@@ -115,6 +115,7 @@
   "skills_mode_shared_direct": "直接讀取：Antigravity, Codex",
   "skills_primary_label": "主：{{primary}}",
   "skills_link_label": "Link：{{agents}}",
+  "skills_direct_label": "直接讀取：{{agents}}",
   "skills_separate_label": "獨立：{{agents}}",
   "skills_shared_hub": "共用池",
   "skills_section_shared": "skill 共用",

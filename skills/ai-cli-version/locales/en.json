@@ -115,6 +115,7 @@
   "skills_mode_shared_direct": "Direct read: Antigravity, Codex",
   "skills_primary_label": "Primary: {{primary}}",
   "skills_link_label": "Link: {{agents}}",
+  "skills_direct_label": "Direct read: {{agents}}",
   "skills_separate_label": "Separate: {{agents}}",
   "skills_shared_hub": "Shared",
   "skills_section_shared": "Shared Skills",
