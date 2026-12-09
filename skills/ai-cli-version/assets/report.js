@@ -14,6 +14,7 @@ const pluginsTabCount = document.getElementById("plugins-tab-count");
 const skillsTabCount = document.getElementById("skills-tab-count");
 const VALID_TABS = ["cli", "plugins", "skills"];
 const confirmDlg = document.getElementById("plugin-confirm");
+const dlgTitle = document.getElementById("dlg-title");
 const dlgBody = document.getElementById("dlg-body");
 const dlgCancel = document.getElementById("dlg-cancel");
 const dlgOk = document.getElementById("dlg-ok");
@@ -160,6 +161,7 @@ let inventoryUpdating = false;  // a plugin or skill update batch is running
 let pluginMap = new Map();
 let skillMap = new Map();
 let pendingConfirm = null;
+let pendingManualCmd = "";
 const PLUGIN_AGENTS = ["claude", "codex", "agy"];
 const AGENT_NAMES = {claude: "Claude Code", codex: "Codex", agy: "Antigravity"};
 const isLocked = () => refreshing() || updating || inventoryUpdating;
@@ -416,9 +418,52 @@ const openConfirm = (kind, targets, fill) => {
   if (isLocked() || !targets.length || !confirmDlg || !dlgBody) return;
   const items = targets.map(item => item.key || item.name);
   const fingerprints = Object.fromEntries(targets.map((item, i) => [items[i], item.plan_fingerprint]));
+  pendingManualCmd = "";
   pendingConfirm = {kind, items, fingerprints};
+  if (dlgTitle) dlgTitle.textContent = t("confirm_title");
+  if (dlgCancel) dlgCancel.textContent = t("confirm_cancel");
+  if (dlgOk) dlgOk.textContent = t("confirm_run");
   dlgBody.innerHTML = "";
   fill();
+  confirmDlg.showModal();
+};
+const copyText = text => {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => copyTextFallback(text));
+  }
+  return Promise.resolve(copyTextFallback(text));
+};
+const copyTextFallback = text => {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  ta.remove();
+};
+const openManualPrompt = command => {
+  if (!command || !confirmDlg || !dlgBody) return;
+  pendingConfirm = null;
+  pendingManualCmd = command;
+  if (dlgTitle) dlgTitle.textContent = t("manual_update_title");
+  if (dlgCancel) dlgCancel.textContent = t("manual_update_close");
+  if (dlgOk) dlgOk.textContent = t("manual_update_copy");
+  dlgBody.innerHTML = "";
+  dlgBody.appendChild(dlgImpact(t("manual_update_desc")));
+  const cmdBox = dlgCommands([command]);
+  cmdBox.style.cursor = "pointer";
+  cmdBox.onclick = () => {
+    const sel = window.getSelection();
+    if (!sel) return;
+    const range = document.createRange();
+    range.selectNodeContents(cmdBox);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  };
+  dlgSection(t("manual_update_command"), cmdBox);
   confirmDlg.showModal();
 };
 
@@ -574,8 +619,14 @@ const runInventoryUpdate = async ({kind, items, fingerprints}) => {
   }
 };
 
-if (dlgCancel) dlgCancel.onclick = () => { pendingConfirm = null; confirmDlg.close(); };
+if (dlgCancel) dlgCancel.onclick = () => { pendingConfirm = null; pendingManualCmd = ""; confirmDlg.close(); };
 if (dlgOk) dlgOk.onclick = () => {
+  if (pendingManualCmd) {
+    void copyText(pendingManualCmd).then(() => {
+      if (dlgOk) dlgOk.textContent = t("manual_update_copied");
+    });
+    return;
+  }
   const job = pendingConfirm;
   pendingConfirm = null;
   confirmDlg.close();
@@ -831,7 +882,10 @@ const updateTools = async () => {
     }
     clearInterval(tick);
     if (result.ok) delete failures[tool];
-    else failures[tool] = result.error || "unknown error";
+    else {
+      failures[tool] = result.error || "unknown error";
+      if (result.manual_command) openManualPrompt(result.manual_command);
+    }
     pending.delete(tool);
     current = "";
     const swapped = result.page ? swapRow(tool, result.page) : null;

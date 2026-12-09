@@ -188,6 +188,7 @@ class CodexDaemonTests(unittest.TestCase):
         self.assertEqual(calls, [["codex.exe", "app-server", "daemon", "update"]])
         self.assertIn("codex app-server daemon update", res["error"])
         self.assertIn("PowerShell", res["error"])
+        self.assertEqual(res.get("manual_command"), "codex app-server daemon update")
 
     def test_non_windows_and_other_daemon_errors_keep_original_message(self):
         run = load()
@@ -201,12 +202,14 @@ class CodexDaemonTests(unittest.TestCase):
             res = run.run_step(["codex", "app-server", "daemon", "update"], {}, lambda _: None)
         self.assertFalse(res["ok"])
         self.assertEqual(res["error"], "Access is denied. (os error 5)")
+        self.assertNotIn("manual_command", res)
 
         with mock.patch.object(run.os, "name", "nt"), \
                 mock.patch.object(run, "run_cmd", return_value={"ok": False, "error": "network timeout"}):
             res = run.run_step(["codex.exe", "app-server", "daemon", "update"], {}, lambda _: None)
         self.assertFalse(res["ok"])
         self.assertEqual(res["error"], "network timeout")
+        self.assertNotIn("manual_command", res)
 
 
 @unittest.skipIf(os.name == "nt", "POSIX fake executables are used")

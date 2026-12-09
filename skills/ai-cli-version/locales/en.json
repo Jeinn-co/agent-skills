@@ -137,5 +137,11 @@
   "legend_muted_plugin": "Disabled",
   "legend_bad": "Error / Major jump",
   "legend_ok_skill": "Up to date",
-  "legend_muted_skill": "Tracked only"
+  "legend_muted_skill": "Tracked only",
+  "manual_update_title": "Run in PowerShell",
+  "manual_update_desc": "Windows blocked spawning the Codex daemon updater from this background shell. Open your own PowerShell, paste the command below, then click Refresh.",
+  "manual_update_command": "Command to run",
+  "manual_update_copy": "Copy command",
+  "manual_update_copied": "Copied",
+  "manual_update_close": "Close"
 }

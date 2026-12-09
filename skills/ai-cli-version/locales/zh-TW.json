@@ -137,5 +137,11 @@
   "legend_muted_plugin": "已停用",
   "legend_bad": "異常／大版升級",
   "legend_ok_skill": "已是最新版",
-  "legend_muted_skill": "僅追蹤來源"
+  "legend_muted_skill": "僅追蹤來源",
+  "manual_update_title": "請在 PowerShell 手動執行",
+  "manual_update_desc": "Windows 封鎖了這個背景行程啟動 Codex daemon 更新程序。請開啟自己的 PowerShell，貼上下方指令執行後，再回到本頁按「重新整理」。",
+  "manual_update_command": "要執行的指令",
+  "manual_update_copy": "複製指令",
+  "manual_update_copied": "已複製",
+  "manual_update_close": "關閉"
 }

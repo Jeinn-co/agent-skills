@@ -559,6 +559,7 @@ def run_step(args, extra, on_line):
             return {
                 "ok": False,
                 "error": "Windows host job blocked the daemon updater; run 'codex app-server daemon update' in your own PowerShell, then Refresh",
+                "manual_command": CODEX_DAEMON_UPDATE,
             }
         return result
     return run_cmd(args, UPDATE_TIMEOUT, extra_env=extra, on_line=on_line)
