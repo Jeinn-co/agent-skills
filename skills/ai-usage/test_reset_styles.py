@@ -121,6 +121,21 @@ console.log(JSON.stringify({initial, later, interval, quotaStart, quotaLater, qu
         self.assertIn('data-window-pct="30.0"', page)
         self.assertIn(';--th:38"', page)
 
+    def test_gemini_status_light_tracks_only_gemini_pool(self):
+        now = dt.datetime.fromisoformat("2026-12-09T09:18:00+08:00")
+        raw = (
+            "### GEMINI\n"
+            "gemini 0.0% used window 5h resets 2026-12-09T14:15:00+08:00 (0d4h) bar ─\n"
+            "gemini 58.0% used window weekly resets 2026-12-13T08:38:00+08:00 (3d23h) bar █\n"
+            "cl+gpt 100.0% used window 5h resets 2026-12-09T14:13:00+08:00 (0d4h) bar █\n"
+            "cl+gpt 30.0% used window weekly resets 2026-12-15T16:32:00+08:00 (6d7h) bar █\n"
+        )
+        self.assertIn('class="light light-ok"', html_report.card_html(raw, now=now))
+        warn_raw = raw.replace("gemini 0.0%", "gemini 10.0%")
+        self.assertIn('class="light light-warn"', html_report.card_html(warn_raw, now=now))
+        stop_raw = raw.replace("gemini 58.0%", "gemini 100.0%")
+        self.assertIn('class="light light-stop"', html_report.card_html(stop_raw, now=now))
+
     def test_warning_colors_have_small_text_contrast(self):
         def luminance(rgb):
             channels = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in rgb]

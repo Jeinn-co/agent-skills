@@ -306,12 +306,13 @@ def _minutes_left(when, now, timezone=None):
 
 
 def status_light(p, now, timezone=None):
-    """`stop` when any window is used up; `warn` when a 5h and a weekly window of one pool
-    (Gemini: per pool, others: the whole provider) both run ahead of the time spent; else `ok`."""
-    if any(w["pct"] >= 100 for w in p["windows"]):
+    """`stop` when any window is used up; `warn` when a 5h and a weekly window both run
+    ahead of the time spent; else `ok`. Antigravity checks only its `gemini` pool."""
+    windows = [w for w in p["windows"] if w["label"] == "gemini"] if p["id"] == "GEMINI" else p["windows"]
+    if any(w["pct"] >= 100 for w in windows):
         return "stop"
-    ahead = {}
-    for w in p["windows"]:
+    ahead = set()
+    for w in windows:
         total = w.get("duration")
         if total not in (FIVE_HOURS, WEEK_MINUTES):
             continue
@@ -320,8 +321,8 @@ def status_light(p, now, timezone=None):
             continue
         elapsed = 100 - max(0.0, min(100.0, left * 100.0 / total))
         if w["pct"] > elapsed:
-            ahead.setdefault(w["label"] if p["id"] == "GEMINI" else "", set()).add(total)
-    return "warn" if any(len(kinds) == 2 for kinds in ahead.values()) else "ok"
+            ahead.add(total)
+    return "warn" if len(ahead) == 2 else "ok"
 
 
 def _status_light_html(state):
