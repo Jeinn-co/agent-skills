@@ -905,10 +905,11 @@ const updateTools = async () => {
   }
   updating = false;
   decorate(document);
-  if (reloadAll) await refreshCli();
+  if (reloadAll) await refreshCli(true);
   else syncButtons();
 };
-const refreshCli = () => runRefresh("cli", () => {
+const refreshCli = (keepFailures = false) => runRefresh("cli", () => {
+  if (!keepFailures) for (const k of Object.keys(failures)) delete failures[k];
   stamp(0);
   return get("/skeleton").then(showCli)
     .then(doc => check(doc, [...doc.querySelectorAll("tr[data-row]")].map(row => row.dataset.row)));
