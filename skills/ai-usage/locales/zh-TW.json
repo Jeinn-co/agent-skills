@@ -1,5 +1,5 @@
 {
-  "week": "週",
+  "week": "7D",
   "no_local_session": "沒有本機 session",
   "now_label": "目前：",
   "usage_page": "用量頁",
@@ -33,6 +33,8 @@
   "light_warn": "5H 與週都超前",
   "light_ok": "正常",
   "remaining": "剩 {{duration}}",
+  "window_resets": "{{time}} 重置",
+  "window_reset_due": "待重置",
   "sign_in": "登入 {{name}}",
   "signing_in": "登入中…",
   "authorize": "請在開啟的瀏覽器完成 {{name}} 授權，最多需要 5 分鐘。",

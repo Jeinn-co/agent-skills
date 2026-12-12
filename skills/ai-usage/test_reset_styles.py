@@ -32,7 +32,7 @@ class ResetStyleTests(unittest.TestCase):
             now=now)
         self.assertIn('data-window-reset="%d" data-window-minutes="10080"' %
                       (instant.timestamp() * 1000), page)
-        self.assertIn("6d23h54m left", page)
+        self.assertIn("6 days 23 hours left", page)
 
     @unittest.skipUnless(shutil.which("node"), "Node is required for the timer self-check")
     def test_timer_thresholds_and_clock_advance(self):
@@ -50,12 +50,11 @@ const make = minutes => {
 const notes = [301, 300, 180, 60, 59, 0, -1, 0.5, 1440, 31, 30, 29].map(make);
 const style = () => ({setProperty(key, value) {this[key] = value;}});
 const quota = {dataset: {windowReset: now + 10078 * 60000, windowMinutes: 10080, windowPct: '13'},
-  previousElementSibling: {style: style()},
-  fill: {style: style()}, remaining: {}, querySelector(key) {
-    return key === '.tfill' ? this.fill : this.remaining;
-  }};
+  style: style(), caption: {}, querySelector() {return this.caption;}};
 const context = {document: {documentElement: {dataset: {}},
-  querySelectorAll: selector => selector === '[data-window-reset]' ? [quota] : notes},
+  addEventListener() {}, querySelectorAll: selector =>
+    ({'[data-window-reset]': [quota], '[data-reset-expires]': notes}[selector] || [])},
+  addEventListener() {},
   navigator: {language: 'en'}, localStorage: {getItem: () => null, setItem: () => {}}, Date: {now: () => now},
   setInterval: (fn, ms) => {tick = fn; interval = ms;}};
 context.window = context;
@@ -63,23 +62,24 @@ vm.runInNewContext(fs.readFileSync(0, 'utf8'), context);
 const read = () => notes.map(n => ({expiring: n.expiring, urgent: n.urgent,
   hue: n.style['--reset-hue'], text: n.remaining.textContent}));
 const initial = read();
-const pace = () => ({bar: quota.previousElementSibling.style['--h'], time: quota.fill.style['--th']});
-const quotaStart = {width: quota.fill.style.width, text: quota.remaining.textContent, ...pace()};
+const pace = () => quota.style['--h'];
+const readQuota = () => ({position: quota.style['--elapsed'], text: quota.caption.textContent});
+const quotaStart = {...readQuota(), hue: pace()};
 now += 242 * 60000;
 tick();
 const later = read();
-const quotaLater = {width: quota.fill.style.width, text: quota.remaining.textContent, ...pace()};
+const quotaLater = {...readQuota(), hue: pace()};
 now += 360 * 60000;
 tick();
-const quotaYellow = pace().bar;
+const quotaYellow = pace();
 now += 1200 * 60000;
 tick();
-const quotaGreen = pace().bar;
+const quotaGreen = pace();
 now -= 1802 * 60000;
 now += 10080 * 60000;
 tick();
 console.log(JSON.stringify({initial, later, interval, quotaStart, quotaLater, quotaYellow, quotaGreen,
-  quotaExpired: {width: quota.fill.style.width, text: quota.remaining.textContent}}));
+  quotaExpired: readQuota()}));
 """
         result = subprocess.run([shutil.which("node"), "-e", driver],
                                 input=html_report.LANG_HEAD + '\n' + html_report.EXPIRY_SCRIPT, text=True,
@@ -100,26 +100,24 @@ console.log(JSON.stringify({initial, later, interval, quotaStart, quotaLater, qu
         self.assertEqual(data["later"][0]["hue"], 0)
         self.assertEqual(data["later"][0]["text"], "59 minutes left")
         self.assertFalse(data["later"][0]["urgent"])
-        self.assertEqual(data["quotaStart"]["text"], "6d23h58m left")
-        self.assertEqual(data["quotaLater"]["text"], "6d19h56m left")
-        self.assertLess(float(data["quotaLater"]["width"][:-1]), float(data["quotaStart"]["width"][:-1]))
-        self.assertEqual(data["quotaExpired"], {"width": "0%", "text": "0m left"})
-        # 13% used: red at first, amber between -2 and +10 points, then green.
-        # A full time-left track is red; it turns green as the reset nears.
-        self.assertEqual((data["quotaStart"]["bar"], data["quotaStart"]["time"]), (0, 0))
-        self.assertEqual(data["quotaLater"]["bar"], 13)  # 10.58 points ahead: inside the amber-to-red blend
-        self.assertEqual(data["quotaYellow"], 38)
+        self.assertEqual(data["quotaStart"]["text"], "6 days 23 hours left")
+        self.assertEqual(data["quotaLater"]["text"], "6 days 19 hours left")
+        self.assertGreater(float(data["quotaLater"]["position"][:-1]), float(data["quotaStart"]["position"][:-1]))
+        self.assertEqual(data["quotaExpired"], {"position": "100%", "text": "Reset due"})
+        # 13% used: red at first, yellow between -2 and +10 points, then green.
+        self.assertEqual(data["quotaStart"]["hue"], 0)
+        self.assertEqual(data["quotaLater"]["hue"], 19)  # 10.58 points ahead: inside the yellow-to-red blend
+        self.assertEqual(data["quotaYellow"], 54)
         self.assertEqual(data["quotaGreen"], 142)
 
-    def test_usage_bar_color_follows_pace(self):
-        self.assertEqual([html_report.pace_hue(p, 50) for p in (65, 60.5, 50, 47, 45)], [0, 14, 38, 116, 142])
+    def test_usage_color_follows_pace(self):
+        self.assertEqual([html_report.pace_hue(p, 50) for p in (65, 60.5, 50, 47, 45)], [0, 20, 54, 120, 142])
         start = dt.datetime.fromisoformat("2026-11-30T12:00:00+08:00")
         page = html_report.card_html(
             "### GEMINI\nargon 30.0% used window weekly resets 2026-11-30T12:00:00+08:00 (3d12h) bar █\n",
             now=start - dt.timedelta(days=3, hours=12))
-        self.assertIn('style="--h:142"', page)
+        self.assertIn('style="--h:142;--elapsed:50.0000%"', page)
         self.assertIn('data-window-pct="30.0"', page)
-        self.assertIn(';--th:38"', page)
 
     def test_gemini_status_light_tracks_only_gemini_pool(self):
         now = dt.datetime.fromisoformat("2026-12-09T09:18:00+08:00")

@@ -764,9 +764,7 @@ def render(lines, now=None, loading=False, plugins_data=None, skills_data=None):
     return page
 
 
-# Tailwind CSS 3.4 Slate with green/amber/red/blue, the same palette as ai-usage; every
-# text colour is at least 4.5:1 on its card. Dark is used when the OS is dark, unless
-# `data-theme` on <html> (set by the served page's Auto / Light / Dark switch) forces one.
+# Dark theme colors for the explicit Light / Dark switch.
 DARK = ("--bg:#1e293b;--card:#334155;--text:#f1f5f9;--muted:#cbd5e1;--line:#475569;"
         "--track:#475569;--ok:#4ade80;--up:#fbbf24;--bad:#fca5a5;--accent:#93c5fd")
 

@@ -166,8 +166,8 @@ background (`run.py --serve`, Python standard library only) and opens
     leaves behind (an old daemon is refused newer models). When it lags, the row shows
     `daemon <version>` and its update runs `codex app-server daemon update` too.
 - `Updated MM-DD HH:MM:SS` is when the report on screen was written.
-- **Auto / Light / Dark** picks the colours; Auto follows the OS, and the choice is kept
-  in that browser.
+- The theme switch toggles between **Light** and **Dark**. Light is the default, and
+  the choice is kept in that browser.
 - The server listens on 127.0.0.1 only, refuses other host names and framing by other
   sites, and starts a check or an update only for a request that carries its own header.
 

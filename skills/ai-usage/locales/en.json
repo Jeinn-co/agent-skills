@@ -1,5 +1,5 @@
 {
-  "week": "week",
+  "week": "7D",
   "no_local_session": "no local session",
   "now_label": "Now: ",
   "usage_page": "Usage page",
@@ -33,6 +33,8 @@
   "light_warn": "5h and weekly both ahead of pace",
   "light_ok": "On pace",
   "remaining": "{{duration}} left",
+  "window_resets": "Resets {{time}}",
+  "window_reset_due": "Reset due",
   "sign_in": "Sign in to {{name}}",
   "signing_in": "Signing in…",
   "authorize": "Complete {{name}} authorization in the browser that opens. This may take up to 5 minutes.",

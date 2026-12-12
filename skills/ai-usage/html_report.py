@@ -133,7 +133,7 @@ LIGHT_ICONS = {"stop": "block", "warn": "error", "ok": "check_circle"}
 
 
 def window_label(label):
-    """A window's label; `week` also reads in Chinese, the rest are names or `5h`."""
+    """Map the internal weekly label to the displayed `7D` label."""
     return bi('week') if label == "week" else esc(label)
 
 
@@ -145,6 +145,21 @@ def left_duration(minutes):
     if hours:
         return "%dh%02dm" % (hours, mins)
     return "%dm" % mins
+
+
+def window_countdown(left):
+    if left <= 0:
+        return bi("window_reset_due")
+    days, rest = divmod(int(left), 1440)
+    hours, minutes = divmod(rest, 60)
+    units = ((days, "day"), (hours, "hour")) if days else ((hours, "hour"), (minutes, "minute"))
+
+    def label(lang):
+        duration = " ".join(I18N.text(unit + ("_one" if count == 1 else "_other"), lang, count=count)
+                            for count, unit in units if count)
+        return I18N.text("remaining", lang, duration=duration or I18N.text("less_than_minute", lang))
+
+    return I18N.pair(label("en"), label("zh"))
 
 
 def parse(raw):
@@ -269,10 +284,10 @@ def hue(pct):
 
 def pace_hue(pct, elapsed):
     # Usage against time already spent in the window: red = over 10 points ahead (too fast),
-    # amber = between -2 and +10 points, green = over 2 points behind. Each boundary
+    # yellow = between -2 and +10 points, green = over 2 points behind. Each boundary
     # blends over 2 points either side instead of jumping. Mirrored in reset-expiry.js.
     d = pct - elapsed
-    return round(142 - 104 * min(max((d + 4) / 4, 0), 1) - 38 * min(max((d - 8) / 4, 0), 1))
+    return round(142 - 88 * min(max((d + 4) / 4, 0), 1) - 54 * min(max((d - 8) / 4, 0), 1))
 
 
 def logo(cli):
@@ -332,41 +347,32 @@ def _status_light_html(state):
 
 
 def _append_window(rows, w, now, label=None, *, timezone=None):
-    """Append one quota bar row and its time-remaining track."""
+    """Append a quota bar with a marker for elapsed time when the window is known."""
     when = w["reset"]
-    shown = clock(when, now) if when else ""
+    reset_label = '<div class="reset">%s</div>' % bi("window_resets", time=esc(clock(when, now))) if when else ""
     reset_at, left = _minutes_left(when, now, timezone)
     total = w.get("duration")
-    # Draw a scale only for a period explicitly reported or known by the provider.
-    share = max(0.0, min(100.0, left * 100.0 / total)) if left is not None and total is not None else None
-    # With a known period the usage bar is coloured by pace; otherwise by percent alone.
+    intervals = {FIVE_HOURS: 5, 1440: 4, WEEK_MINUTES: 7}.get(total)
+    ticks = ('<div class="quota-ticks" aria-hidden="true" style="--intervals:%d">%s</div>'
+             % (intervals, "<span></span>" * (intervals - 1))) if intervals else ""
+    timing = marker = ""
+    style = "--h:%d" % hue(w["pct"])
+    if left is not None and total:
+        elapsed = min(total, max(0, total - left))
+        progress = elapsed * 100 / total
+        style = "--h:%d;--elapsed:%.4f%%" % (pace_hue(w["pct"], progress), progress)
+        if reset_at is not None:
+            timing = ' data-window-reset="%d" data-window-minutes="%d" data-window-pct="%s"' % (
+                int(reset_at.timestamp() * 1000), total, w["pct"])
+        marker = ('<span class="quota-marker" aria-hidden="true"></span>'
+                  '<div class="quota-caption" data-window-caption>%s</div>' % window_countdown(left))
     rows.append(
-        '<div class="row" style="--h:%d"><div class="lbl">%s</div>'
-        '<div class="track"><div class="fill" style="width:%.1f%%"></div></div>'
-        '<div class="pct">%s</div><div class="reset">%s</div></div>'
-        % (hue(w["pct"]) if share is None else pace_hue(w["pct"], 100 - share),
-           window_label(label or w.get("display", w["label"])),
-           min(w["pct"], 100), esc(w["shown"]), esc(shown)))
-    if share is not None:
-        timing = (' data-window-reset="%d" data-window-minutes="%d" data-window-pct="%s"'
-                  % (int(reset_at.timestamp() * 1000), total, w["pct"])
-                  if reset_at is not None else "")
-        n = 7 if total == WEEK_MINUTES else 4 if total == 1440 else 5
-        unit = "d" if total == WEEK_MINUTES else "h"
-        step = 6 if total == 1440 else 1
-        # Scale labels read as time left at that tick: n at the left, 0 at the reset.
-        scale = "".join(
-            '<span class="%s" style="left:%.4f%%">%s</span>'
-            % ("first" if i == 0 else "last" if i == n else "", i * 100.0 / n,
-               "0" if i == n else "%d%s" % ((n - i) * step, unit))
-            for i in range(n + 1))
-        rows.append(
-            '<div class="row time"%s><div class="lbl"></div>'
-            '<div class="tbar" style="--n:%d"><div class="ticks"></div>'
-            '<div class="track thin"><div class="tfill" style="width:%.1f%%;--th:%d"></div></div>'
-            '<div class="scale">%s</div></div>'
-            '<div class="left">%s<span data-window-remaining>%s</span></div></div>'
-            % (timing, n, share, hue(share), scale, CLOCK, bi("remaining", duration=left_duration(int(left)))))
+        '<div class="row"%s style="%s"><div class="quota-meta"><div class="lbl">%s</div>%s</div>'
+        '<div class="quota-plot"><div class="quota-scale"><div class="track">'
+        '<div class="fill" style="width:%.1f%%"></div></div>%s</div>%s</div>'
+        '<div class="pct">%s</div></div>'
+        % (timing, style, window_label(label or w.get("display", w["label"])), reset_label,
+           min(w["pct"], 100), ticks, marker, esc(w["shown"])))
 
 
 def _reset_summary_html(p, now, *, timezone=None):
@@ -616,13 +622,19 @@ def render(raw, now=None, loading=False):
     return page
 
 
-# Tailwind CSS 3.4 Slate with blue; usage colour is an HSL hue from pace_hue() (hue() when
-# the window length is unknown), and its
-# lightness (--tl) keeps every text colour at least 4.5:1
-# on its card. Dark is used when the OS is dark, unless `data-theme` on <html> forces one.
-DARK = ("color-scheme:dark;--bg:#1e293b;--card:#334155;--text:#f1f5f9;--muted:#cbd5e1;--line:#475569;"
-        "--track:#475569;--tick:#94a3b8;--fs:60%;--fl:62%;--tl:78%;"
-        "--accent:#93c5fd;--tint:.14")
+# Share dark theme colors between the system preference and the theme picker.
+DARK = (
+    "color-scheme:dark;"
+    "--bg:#2b3e50;--card:#364d63;--text:#f7fbfe;--muted:#cfdee9;"
+    "--line:#577085;--line-soft:#496277;--track:#26394b;--track-ring:rgba(209,228,241,.14);"
+    "--usage-fill:#82cdff;--pace-fill-tones:84% 66%;--accent:#bedff9;--action-hover:#d5ebfc;--on-action:#213d54;"
+    "--pace-green-fill:#59e5a2;--pace-yellow-fill:#e0c66b;--pace-red-fill:#ff7770;--quota-time:#c8dfed;--quota-tick:#9db9cc;"
+    "--status-ok:#a3edc8;--status-warn:#f1dc94;--status-stop:#ffb8b3;--tl:83%;"
+    "--th-bg:#425d73;--inset-bg:#3d566c;--pill-bg:#425d73;--code-bg:#415b72;"
+    "--btn-border:rgba(190,223,249,.46);--btn-hover:rgba(190,223,249,.13);--row-hover:rgba(238,247,255,.07);"
+    "--shadow:0 1px 2px rgba(14,29,44,.16),0 4px 12px rgba(14,29,44,.12);--tint:.10;--urgent-bg:.14;"
+    "--logo-filter:brightness(0) invert(1);"
+)
 
 EXPIRY_SCRIPT = (Path(__file__).resolve().parent / 'assets/reset-expiry.js').read_text(encoding="utf-8")
 

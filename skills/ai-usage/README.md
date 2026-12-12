@@ -161,8 +161,8 @@ instead of the file:
 - A card whose lookup timed out in the chat report (20 s) is fetched again with the
   page's 90-second budget as soon as the page opens, behind a skeleton.
 - `Updated MM-DD HH:MM:SS` is when the report on screen was written.
-- **Auto / Light / Dark** picks the colours; Auto follows the OS, and the choice is kept
-  in that browser.
+- The theme switch toggles between **Light** and **Dark**. Light is the default, and
+  the choice is kept in that browser.
 - The server listens on 127.0.0.1 only, refuses other host names and framing by other
   sites, and starts a run only for a request that carries its own header.
 
@@ -209,7 +209,7 @@ Choose every provider to go back to the default. Outside an agent:
 ## What it prints
 
 `/ai-usage` with demo data. By default the report opens as an HTML page in your browser
-(Tailwind Slate palette, light and dark mode), drawn by Python at no model-token cost:
+(slate surfaces in light and dark mode), drawn by Python at no model-token cost:
 
 ![ai-usage report](images/demo.png)
 
@@ -217,20 +217,20 @@ Read top to bottom:
 
 1. **One card per provider**, stacked — Claude, ChatGPT, Grok, Muse and Gemini, with
    inline SVG product marks (LobeHub Icons, MIT); no image requests are needed. Each
-   window has a usage bar coloured by pace against the time already spent in the window
-   (green: more than 2 points behind it; amber: from −2 to +10 points; red: more than 10 points
-   ahead, i.e. using it too fast; each boundary blends over 2 points; windows with no known
-   length keep the 0% green → 100% red gradient), the percent used and the reset clock. The
-   time-left track under it runs red when full to green as the reset nears. Colours use the
-   Tailwind status hues (green-500, amber-500, red-500). On the served page the bars run in
+   window has a reset clock, a usage bar and a percentage. The bar and percentage
+   are coloured by pace against the time already spent in the window
+   (green: more than 2 points behind it; yellow: from −2 to +10 points; red: more than 10 points
+   ahead, i.e. using it too fast; each boundary blends over 2 points on either side).
+   Windows with unknown timing have a blue bar and a percentage coloured by usage alone.
+   On the served page the bars run in
    when a card is drawn; the saved HTML file stays still. Grok has one weekly window; Gemini has two weekly pools
    (`gemini` for Gemini models, `cl+gpt` for the Claude and GPT models Antigravity also
    offers); the others have a 5-hour window and a week.
-2. **Time-left bar** — under each usage bar, a thin bar whose full length is the window:
-   5 hours or 7 days, with a tick and a number for every hour or day (`5h … 0`,
-   `7d … 0`). The time left fills from the right and is labelled with a clock icon, such
-   as `2h32m left`. When the usage bar is ahead of the time bar, you are using the window
-   faster than it runs out.
+2. **Current time marker** — a vertical line on the usage bar shows how far through the
+   window you are, with the reset at the right edge. The caption shows the time until
+   reset, for example `2 hours 8 minutes left` or `2 days 3 hours left`.
+   Ticks mark each hour in the 5-hour window and each day in the weekly `7D` window.
+   If the fill extends past the line, usage is ahead of elapsed time.
 3. **Now** — the model and effort of that CLI's newest local session, plus a link to the
    provider's own usage page (Claude, ChatGPT, Grok).
 4. **My usage** — personal daily model and effort choices from `DAILY_CHOICES`, with a

@@ -1,71 +1,34 @@
 const SKELETON = __SKELETON__;
 const root = document.documentElement;
 const button = document.getElementById("refresh");
-const themePicker = document.getElementById("theme-picker"), themeBtn = document.getElementById("theme");
-const themeLabel = themeBtn.querySelector(".sel-label"), themeMenu = document.getElementById("theme-menu");
-const themeOpts = [...themeMenu.querySelectorAll(".sel-opt")];
+const themeButton = document.getElementById("theme");
 let state = "refresh";
 const word = key => reportT(key === "busy" ? "refreshing" : key);
 const GLOBE = __GLOBE__;
-const THEMES = ["auto", "light", "dark"];
-let theme = "auto";  // Auto follows the OS; the choice is kept per browser
-try { theme = localStorage.getItem("aiu-theme") || "auto"; } catch (e) {}
-if (!THEMES.includes(theme)) theme = "auto";
-const setThemeMenuOpen = open => {
-  themeMenu.hidden = !open;
-  themeBtn.setAttribute("aria-expanded", String(open));
+const themeKey = "aiu-theme";
+const syncThemeToggle = () => {
+  const dark = root.dataset.theme === "dark";
+  themeButton.setAttribute("aria-checked", String(dark));
+  themeButton.setAttribute("aria-label", reportT("dark_theme", {defaultValue: reportT("dark")}));
 };
-const syncThemePicker = () => {
-  themeLabel.textContent = word(theme);
-  for (const opt of themeOpts) opt.setAttribute("aria-selected", String(opt.dataset.themeValue === theme));
+themeButton.onclick = () => {
+  const theme = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = theme;
+  try { localStorage.setItem(themeKey, theme); } catch (e) {}
+  syncThemeToggle();
 };
 // The report's own switch rewrites the language button as plain text, so its icon is put back here.
 const relabel = () => {
   const lang = document.getElementById("lang");
   lang.innerHTML = GLOBE + "<span>" + reportT("language_target") + "</span>";
-  themeBtn.setAttribute("aria-label", reportT("theme"));
-  themeMenu.setAttribute("aria-label", reportT("theme"));
   button.querySelector("span").textContent = word(state);
-  for (const opt of themeOpts) opt.querySelector("span").textContent = word(opt.dataset.themeValue);
-  syncThemePicker();
+  syncThemeToggle();
   document.querySelectorAll('[data-provider-login]').forEach(signIn => {
     if (!signIn.disabled) signIn.textContent = reportT('sign_in', {name: signIn.dataset.providerName});
   });
 };
 window.addEventListener("reportlanguagechange", relabel);
-const applyTheme = () => {
-  if (theme === "auto") delete root.dataset.theme;
-  else root.dataset.theme = theme;
-};
-applyTheme();
 relabel();
-themeBtn.onclick = () => setThemeMenuOpen(themeMenu.hidden);
-for (const opt of themeOpts) {
-  opt.onclick = () => {
-    theme = THEMES.includes(opt.dataset.themeValue) ? opt.dataset.themeValue : "auto";
-    try { localStorage.setItem("aiu-theme", theme); } catch (e) {}
-    applyTheme();
-    syncThemePicker();
-    setThemeMenuOpen(false);
-    themeBtn.focus();
-  };
-}
-themePicker.onkeydown = e => {
-  if (e.key === "Escape" && !themeMenu.hidden) {
-    setThemeMenuOpen(false);
-    themeBtn.focus();
-    return;
-  }
-  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-  e.preventDefault();
-  if (themeMenu.hidden) setThemeMenuOpen(true);
-  const cur = themeOpts.indexOf(document.activeElement), step = e.key === "ArrowDown" ? 1 : -1;
-  const base = cur === -1 ? Math.max(0, themeOpts.findIndex(o => o.dataset.themeValue === theme)) : cur;
-  themeOpts[(base + step + themeOpts.length) % themeOpts.length].focus();
-};
-document.addEventListener("pointerdown", e => {
-  if (!themeMenu.hidden && !themePicker.contains(e.target)) setThemeMenuOpen(false);
-});
 const ok = r => r.ok ? r : Promise.reject(r.status + " " + r.statusText);
 const get = path => fetch(path + "?" + Date.now()).then(ok).then(r => r.text());
 const post = (path, body) => fetch(path, {method: "POST", body: JSON.stringify(body || {}),
