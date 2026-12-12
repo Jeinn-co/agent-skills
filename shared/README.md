@@ -10,7 +10,7 @@ they do not need this directory, a sibling skill, npm, a CDN or a build step.
 | `report_i18n.py`, `report-language.js`, `language-button.js` | ai-usage, ai-cli-version |
 | `skill_runtime.py` | all three skills: SKILL.md version loading; report server identity/ownership |
 | `skill_update.py` | all three skills: standalone, invocation-time automatic updates |
-| `report-toolbar.html`, `globe.svg`, `logos.json` | ai-usage, ai-cli-version |
+| `report-toolbar.html`, `report-toolbar.css`, `globe.svg`, `logos.json` | ai-usage, ai-cli-version |
 | `locales/en.json`, `locales/zh-TW.json` | common report controls |
 | `gemini-models.json` | ai-usage model facts and s-agent effort validation |
 | `personal-choices.json` | daily/role display choices and personal Gemini selection policy |

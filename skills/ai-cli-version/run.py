@@ -479,7 +479,8 @@ PING = server_identity("ai-cli-version", VERSION, HERE)
 # `/` is the last report itself, with Theme, Update all and Refresh added to its own header
 # next to the language switch (no iframe). Refresh shows skeleton rows under the header and
 # checks each tool with its own request, so every row fills in as soon as its tool answers.
-SERVE_CSS = (Path(__file__).resolve().parent / 'assets/toolbar.css').read_text(encoding="utf-8")
+SERVE_CSS = "\n".join((Path(HERE) / "assets" / asset).read_text(encoding="utf-8")
+                      for asset in ("report-toolbar.css", "toolbar.css"))
 SHELL = "\n".join((Path(HERE) / "assets" / asset).read_text(encoding="utf-8")
                   for asset in ("report-reload.js", "report.js"))
 

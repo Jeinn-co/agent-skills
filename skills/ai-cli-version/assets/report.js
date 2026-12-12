@@ -50,7 +50,8 @@ const applyLang = doc => {
 };
 const refreshLabel = () => {
   const running = tabRefreshing(activeTab);
-  button.querySelector("span").textContent = running ? t("refreshing") : refreshFailed[activeTab] ? t("retry") : t("refresh");
+  button.title = running ? t("refreshing") : refreshFailed[activeTab] ? t("retry") : t("refresh");
+  button.setAttribute("aria-label", button.title);
   button.classList.toggle("is-busy", running);
 };
 const labels = () => {
@@ -197,7 +198,7 @@ const syncButtons = () => {
   });
 };
 // Runs `work` (a function returning a promise) as a refresh of `tab`. A failure calls
-// onError and leaves that tab's Refresh button reading Retry.
+// onError and changes that tab's Refresh button label to Retry.
 const runRefresh = (tab, work, onError) => {
   const job = {tab};
   activeJobs.add(job);

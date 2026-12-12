@@ -147,7 +147,8 @@ PING = server_identity("ai-usage", portable.VERSION, HERE)
 # language switch (no iframe). Reload only re-reads the last report; Refresh swaps in
 # skeleton cards under the header and fetches each provider with its own request, so
 # every card fills in as soon as its CLI answers.
-SERVE_CSS = (Path(__file__).resolve().parent / 'assets/toolbar.css').read_text(encoding="utf-8")
+SERVE_CSS = "\n".join((HERE / "assets" / asset).read_text(encoding="utf-8")
+                      for asset in ("report-toolbar.css", "toolbar.css"))
 SHELL = "\n".join((HERE / "assets" / asset).read_text(encoding="utf-8")
                   for asset in ("report-reload.js", "report.js"))
 

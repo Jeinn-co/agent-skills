@@ -23,6 +23,7 @@ def sync(compare_dir=None):
             "language-button.js": "assets/language-button.js",
             "globe.svg": "assets/globe.svg",
             "report-toolbar.html": "assets/report-toolbar.html",
+            "report-toolbar.css": "assets/report-toolbar.css",
             "vendor/i18next.min.js": "assets/i18next.min.js",
             "vendor/i18next.LICENSE": "assets/i18next.LICENSE",
             "locales/en.json": "locales/common/en.json",
