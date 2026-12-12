@@ -1,7 +1,9 @@
 (function () {
   const button = document.getElementById('lang');
   function label() {
-    button.textContent = reportT('language_target');
+    const text = button.querySelector('[data-language-label]') || button;
+    text.textContent = reportT('language_target');
+    button.lang = document.documentElement.dataset.lang === 'zh' ? 'en' : 'zh-Hant';
     button.setAttribute('aria-label', reportT('language_aria'));
   }
   button.addEventListener('click', function () {

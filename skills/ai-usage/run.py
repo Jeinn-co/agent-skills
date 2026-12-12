@@ -159,7 +159,7 @@ def serve_page(page, empty=False):
         page = page.replace('<head>', '<head><script data-report-i18n>' + html_report.I18N.head() + '</script>', 1)
     page = page.replace("<head>", '<head><script>let savedTheme; try { savedTheme = localStorage.getItem("aiu-theme"); } catch (e) {} '
                         'document.documentElement.dataset.theme = savedTheme === "dark" ? "dark" : "light";</script>', 1)
-    page = page.replace(html_report.I18N.language_button, html_report.I18N.toolbar(), 1)
+    page = html_report.I18N.with_toolbar(page)
     page = page.replace("</head>", "<style>%s</style></head>" % SERVE_CSS, 1)
     script = SHELL.replace("__GLOBE__", json.dumps(html_report.I18N.globe)).replace("__SKELETON__", json.dumps(html_report.SKELETON))
     script = script.replace("__REPORT_TOKEN__", json.dumps(report_token(PING)))

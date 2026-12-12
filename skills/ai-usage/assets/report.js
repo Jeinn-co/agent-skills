@@ -17,11 +17,23 @@ themeButton.onclick = () => {
   try { localStorage.setItem(themeKey, theme); } catch (e) {}
   syncThemeToggle();
 };
-// The report's own switch rewrites the language button as plain text, so its icon is put back here.
+const setRefreshLabel = (control, label) => {
+  control.setAttribute("aria-label", label);
+  control.title = label;
+};
+const labelCardRefresh = control => {
+  const name = control.closest(".card").querySelector("h2").textContent.trim();
+  const key = control.disabled ? "refreshing_provider" : "refresh_provider";
+  setRefreshLabel(control, reportT(key, {name, defaultValue: word(control.disabled ? "busy" : "refresh")}));
+};
+// Older saved reports can still overwrite the globe when switching languages.
 const relabel = () => {
   const lang = document.getElementById("lang");
-  lang.innerHTML = GLOBE + "<span>" + reportT("language_target") + "</span>";
-  button.querySelector("span").textContent = word(state);
+  if (!lang.querySelector("[data-language-label]")) {
+    lang.innerHTML = GLOBE + "<span data-language-label>" + reportT("language_target") + "</span>";
+  }
+  setRefreshLabel(button, word(state));
+  document.querySelectorAll("[data-card-refresh]").forEach(labelCardRefresh);
   syncThemeToggle();
   document.querySelectorAll('[data-provider-login]').forEach(signIn => {
     if (!signIn.disabled) signIn.textContent = reportT('sign_in', {name: signIn.dataset.providerName});
@@ -121,12 +133,17 @@ const loadingCard = card => {
 // Each card's own Refresh re-fetches only that provider; the others keep their figures.
 function bindCardRefresh() {
   document.querySelectorAll(".card [data-card-refresh]").forEach(own => {
+    labelCardRefresh(own);
     own.hidden = false;
     own.onclick = () => {
       const card = own.closest(".card");
       own.disabled = true;
+      labelCardRefresh(own);
       loadingCard(card);
-      update([card.dataset.id], false).finally(() => { own.disabled = false; });
+      update([card.dataset.id], false).finally(() => {
+        own.disabled = false;
+        labelCardRefresh(own);
+      });
     };
   });
 }

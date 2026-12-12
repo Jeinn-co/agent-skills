@@ -40,7 +40,9 @@ class ReportI18n:
 
     @property
     def language_button(self):
-        return '<button type="button" class="lang" id="lang">%s</button>' % self.text("language_target")
+        return ('<button type="button" class="lang" id="lang" aria-label="%s">%s'
+                '<span data-language-label>%s</span></button>'
+                % (self.text("language_aria"), self.globe, self.text("language_target")))
 
     @property
     def globe(self):
@@ -48,8 +50,14 @@ class ReportI18n:
 
     def toolbar(self, extra_buttons=""):
         markup = self._assets["report-toolbar.html"]
-        markup = markup.replace("@@globe@@", self.globe).replace("@@extra_buttons@@", extra_buttons)
+        markup = markup.replace("@@language_button@@", self.language_button).replace("@@extra_buttons@@", extra_buttons)
         return re.sub(r"@@(\w+)@@", lambda match: self.text(match[1]), markup)
+
+    def with_toolbar(self, page, extra_buttons=""):
+        button = self.language_button
+        if button not in page:
+            button = '<button type="button" class="lang" id="lang">%s</button>' % self.text("language_target")
+        return page.replace(button, self.toolbar(extra_buttons), 1)
 
     def head(self):
         library = self._assets["i18next.min.js"]

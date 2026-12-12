@@ -474,8 +474,7 @@ def card(p, now, loading=False):
         if link and row.startswith('<fieldset class="reset-credits">'):
             rows[i], link = row.replace('</legend>', '</legend>' + link, 1), ""
     # Hidden until the served page's script binds it; the saved file has no server to call.
-    refresh = ('<button type="button" class="card-refresh" data-card-refresh hidden>%s<span>%s</span></button>'
-               % (REFRESH_ICON, bi('refresh')))
+    refresh = '<button type="button" class="card-refresh" data-card-refresh hidden>%s</button>' % REFRESH_ICON
     toggle = ('<button type="button" class="card-toggle" data-card-toggle aria-expanded="true" '
               'aria-label="Toggle %s">%s</button>' % (esc(p["name"]), CHEVRON_ICON))
     header_tz = report_timezone() if p["id"] == "CLAUDE" and not loading else None
@@ -627,7 +626,7 @@ DARK = (
     "color-scheme:dark;"
     "--bg:#2b3e50;--card:#364d63;--text:#f7fbfe;--muted:#cfdee9;"
     "--line:#577085;--line-soft:#496277;--track:#26394b;--track-ring:rgba(209,228,241,.14);"
-    "--usage-fill:#82cdff;--pace-fill-tones:84% 66%;--accent:#bedff9;--action-hover:#d5ebfc;--on-action:#213d54;"
+    "--usage-fill:#82cdff;--pace-fill-tones:84% 66%;--accent:#bedff9;"
     "--pace-green-fill:#59e5a2;--pace-yellow-fill:#e0c66b;--pace-red-fill:#ff7770;--quota-time:#c8dfed;--quota-tick:#9db9cc;"
     "--status-ok:#a3edc8;--status-warn:#f1dc94;--status-stop:#ffb8b3;--tl:83%;"
     "--th-bg:#425d73;--inset-bg:#3d566c;--pill-bg:#425d73;--code-bg:#415b72;"

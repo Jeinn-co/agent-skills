@@ -55,7 +55,9 @@ const refreshLabel = () => {
 };
 const labels = () => {
   applyLang(document);
-  langButton.innerHTML = __GLOBE__ + "<span>" + t("language_target") + "</span>";
+  if (!langButton.querySelector("[data-language-label]")) {
+    langButton.innerHTML = __GLOBE__ + "<span data-language-label>" + t("language_target") + "</span>";
+  }
   langButton.setAttribute("aria-label", t("language_aria"));
   syncThemeToggle();
   refreshLabel();

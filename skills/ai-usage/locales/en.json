@@ -35,6 +35,8 @@
   "remaining": "{{duration}} left",
   "window_resets": "Resets {{time}}",
   "window_reset_due": "Reset due",
+  "refresh_provider": "Refresh {{name}}",
+  "refreshing_provider": "Refreshing {{name}}…",
   "sign_in": "Sign in to {{name}}",
   "signing_in": "Signing in…",
   "authorize": "Complete {{name}} authorization in the browser that opens. This may take up to 5 minutes.",

@@ -491,7 +491,7 @@ def serve_page(page, empty=False):
         page = page.replace('<head>', '<head><script data-report-i18n>' + html_report.I18N.head() + '</script>', 1)
     page = page.replace("<head>", '<head><script>let savedTheme; try { savedTheme = localStorage.getItem("ai-cli-version-theme"); } catch (e) {} '
                         'document.documentElement.dataset.theme = savedTheme === "dark" ? "dark" : "light";</script>', 1)
-    page = page.replace(html_report.I18N.language_button, html_report.I18N.toolbar('<button type="button" class="lang" id="all" hidden></button>'), 1)
+    page = html_report.I18N.with_toolbar(page, '<button type="button" class="lang" id="all" hidden></button>')
     page = page.replace("</head>", "<style>%s</style></head>" % SERVE_CSS, 1)
     script = SHELL.replace("__GLOBE__", json.dumps(html_report.I18N.globe)).replace("__SKELETON__", json.dumps(html_report.SKELETON)).replace("__VERSION__", VERSION)
     script = script.replace("__REPORT_TOKEN__", json.dumps(report_token(PING)))

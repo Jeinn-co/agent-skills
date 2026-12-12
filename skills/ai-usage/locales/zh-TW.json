@@ -35,6 +35,8 @@
   "remaining": "剩 {{duration}}",
   "window_resets": "{{time}} 重置",
   "window_reset_due": "待重置",
+  "refresh_provider": "重新整理 {{name}}",
+  "refreshing_provider": "正在重新整理 {{name}}…",
   "sign_in": "登入 {{name}}",
   "signing_in": "登入中…",
   "authorize": "請在開啟的瀏覽器完成 {{name}} 授權，最多需要 5 分鐘。",
