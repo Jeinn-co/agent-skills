@@ -599,6 +599,26 @@ def _agy_manifest_repo_hint(folder):
     return None
 
 
+def _agy_git_pull_target(path, github_url):
+    """Return resolved plugin dir for Windows in-place `git pull`, or None.
+
+    On Windows, `agy plugin install` renames the installed plugin directory aside,
+    which fails with Access is denied while Antigravity IDE watches the folder.
+    macOS/POSIX allows renaming watched directories, so it stays on `agy plugin install`.
+    """
+    if os.name != "nt" or not path:
+        return None
+    git_argv = cli_argv("git")
+    if not git_argv or os.path.basename(git_argv[0]).lower() == "cmd":
+        return None
+    resolved = _resolved_path(path)
+    if not resolved or resolved.startswith("-") or not os.path.isdir(os.path.join(resolved, ".git")):
+        return None
+    if normalize_github_url(git_origin_url(resolved)) != github_url:
+        return None
+    return resolved
+
+
 def _agy_record(item, cfg_plugins):
     name = str(item.get("name") or "")
     if not name:
@@ -617,13 +637,19 @@ def _agy_record(item, cfg_plugins):
     github_url = _confirmed_agy_github_source(item, cfg_entry)
     if github_url:
         slug = github_slug(github_url)
-        commands, unsafe = _safe_commands(lambda: [
-            ["agy", "plugin", "install", validate_arg(github_url, "plugin source URL")],
-        ])
+        git_dir = _agy_git_pull_target(path, github_url)
+        if git_dir:
+            commands, unsafe = [["git", "-C", git_dir, "pull", "--ff-only", "--autostash"]], ""
+            strategy = "agy_git_pull"
+        else:
+            commands, unsafe = _safe_commands(lambda: [
+                ["agy", "plugin", "install", validate_arg(github_url, "plugin source URL")],
+            ])
+            strategy = "agy_github_install"
         spec = {"kind": "github", "repo": slug, "ref": "HEAD", "plugin_name": name} if slug else None
         return _plugin_record(
             "agy", dir_name, name, item.get("version"), source=f"GitHub: {short_repo(github_url)}",
-            source_kind="github", commands=commands, strategy="agy_github_install",
+            source_kind="github", commands=commands, strategy=strategy,
             update_target=github_url, repo_url=_github_url(slug), check_spec=spec,
             install_target=_resolved_path(path),
             reason_code="reason_unsafe_id", reason_detail=unsafe, **common,
