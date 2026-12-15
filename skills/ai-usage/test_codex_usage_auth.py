@@ -55,6 +55,7 @@ class CodexAuthTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("plan: plus", text)
         self.assertIn("2 available", text)
+        self.assertIn("Shared across Codex, Work, Workspace Agents, and ChatGPT for Excel.", text)
         status.assert_not_called()
 
 

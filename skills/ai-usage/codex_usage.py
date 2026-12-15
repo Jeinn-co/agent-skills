@@ -118,6 +118,11 @@ for label, used, duration, dt in windows:
     print("%-6s %5.1f%% used  window %dh  resets %s %s  %s"
           % (label, used, duration // 60, dt.strftime("%m-%d %H:%M"), rel,
              portable.format_bar(used)))
+# OpenAI pooled this allowance on 2026-12-14 for Plus, Pro and Business only:
+# https://help.openai.com/en/articles/20001733
+plan = r.get("planType") or ""
+if plan in ("plus", "pro", "prolite", "promax", "team", "business") or plan.startswith("self_serve_business"):
+    print("Shared across Codex, Work, Workspace Agents, and ChatGPT for Excel.")
 for line in codex_lines(payload.get("rateLimitResetCredits")):
     print(line)
 # Paid top-ups remain separate from earned usage resets.
