@@ -26,6 +26,7 @@ h1{font-size:clamp(24px,3.2vw,30px);font-weight:400;letter-spacing:-.02em;line-h
 .tab-update{display:none;flex:none;width:7px;height:7px;border-radius:50%;background:var(--bad)}
 .tab-update>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 main:has(#panel-cli tr[data-row][data-tool]) #tab-cli .tab-update,
+main:has(#panel-tools tr[data-row][data-tool]) #tab-tools .tab-update,
 main:has(#panel-plugins [data-updatable="1"][data-update-status="update_available"]) #tab-plugins .tab-update,
 main:has(#panel-skills .summary.up) #tab-skills .tab-update{display:inline-block}
 section[hidden]{display:none}
@@ -184,6 +185,7 @@ main button.acv-up:active:not(:disabled),main button.plg-up:active:not(:disabled
 <div class="title-row"><h1>AI Tool Updates</h1>@@language_button@@</div><p class="top">@@time@@ · ai-cli-version @@version@@</p>
 <div class="tabs" role="tablist" aria-label="AI Tool Updates">
 <button type="button" class="tab" role="tab" id="tab-cli" aria-selected="true" aria-controls="panel-cli" data-tab="cli">@@i18n_tab_cli@@<span class="tab-update"><span>@@i18n_tab_has_update@@</span></span></button>
+<button type="button" class="tab" role="tab" id="tab-tools" aria-selected="false" aria-controls="panel-tools" data-tab="tools">@@i18n_tab_tools@@<span class="tab-count" id="tools-tab-count">@@tools_count@@</span><span class="tab-update"><span>@@i18n_tab_has_update@@</span></span></button>
 <button type="button" class="tab" role="tab" id="tab-plugins" aria-selected="false" aria-controls="panel-plugins" data-tab="plugins">@@i18n_tab_plugins@@<span class="tab-count" id="plugins-tab-count">@@plugins_count@@</span><span class="tab-update"><span>@@i18n_tab_has_update@@</span></span></button>
 <button type="button" class="tab" role="tab" id="tab-skills" aria-selected="false" aria-controls="panel-skills" data-tab="skills">@@i18n_tab_skills@@<span class="tab-count" id="skills-tab-count">@@skills_count@@</span><span class="tab-update"><span>@@i18n_tab_has_update@@</span></span></button>
 </div>
@@ -192,6 +194,11 @@ main button.acv-up:active:not(:disabled),main button.plg-up:active:not(:disabled
 <div class="tablewrap"><table><thead><tr><th>@@i18n_tool@@</th><th>@@i18n_installed@@</th><th>@@i18n_latest@@</th><th>@@i18n_status@@</th></tr></thead>
 <tbody>@@rows@@</tbody></table></div>
 <div id="foot">@@foot@@@@skipped@@</div>
+</section>
+<section id="panel-tools" role="tabpanel" aria-labelledby="tab-tools" hidden>
+@@tools_summary@@
+<div class="tablewrap"><table><thead><tr><th>@@i18n_tool@@</th><th>@@i18n_installed@@</th><th>@@i18n_latest@@</th><th>@@i18n_status@@</th></tr></thead>
+<tbody>@@tools_rows@@</tbody></table></div>
 </section>
 <section id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins" hidden>
 @@plugins_panel@@
@@ -211,7 +218,7 @@ main button.acv-up:active:not(:disabled),main button.plg-up:active:not(:disabled
 </dialog>
 <script>@@lang_script@@
 (()=>{const bs=[...document.querySelectorAll(".tab[data-tab]")];
-const ps={cli:document.getElementById("panel-cli"),plugins:document.getElementById("panel-plugins"),skills:document.getElementById("panel-skills")};
+const ps={cli:document.getElementById("panel-cli"),tools:document.getElementById("panel-tools"),plugins:document.getElementById("panel-plugins"),skills:document.getElementById("panel-skills")};
 const sw=t=>{for(const b of bs)b.setAttribute("aria-selected",String(b.dataset.tab===t));for(const[k,el]of Object.entries(ps))if(el)el.hidden=k!==t;};
 // The served script replaces this fallback through the same onclick property.
 for(const b of bs)b.onclick=()=>sw(b.dataset.tab);

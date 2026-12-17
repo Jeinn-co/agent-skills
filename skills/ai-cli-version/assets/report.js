@@ -6,11 +6,15 @@ const t = reportT;
 const langButton = document.getElementById("lang");
 const tabButtons = [...document.querySelectorAll(".tab[data-tab]")];
 const panelCli = document.getElementById("panel-cli");
+const panelTools = document.getElementById("panel-tools");
 const panelPlugins = document.getElementById("panel-plugins");
 const panelSkills = document.getElementById("panel-skills");
 const pluginsTabCount = document.getElementById("plugins-tab-count");
 const skillsTabCount = document.getElementById("skills-tab-count");
-const VALID_TABS = ["cli", "plugins", "skills"];
+const VALID_TABS = ["cli", "tools", "plugins", "skills"];
+// The CLI rows the active tab's Update all covers.
+const tabToolRows = () => [...((activeTab === "tools" ? panelTools : panelCli)
+  ?.querySelectorAll("tr[data-tool]") || [])];
 const confirmDlg = document.getElementById("plugin-confirm");
 const dlgTitle = document.getElementById("dlg-title");
 const dlgBody = document.getElementById("dlg-body");
@@ -24,13 +28,9 @@ try {
   if (VALID_TABS.includes(hash)) activeTab = hash;
   else if (VALID_TABS.includes(saved)) activeTab = saved;
 } catch (e) {}
-// Refreshes in flight. Each job is its own object, so when two refreshes overlap (the
-// plugin and skills tabs on startup, or two CLI checks) the first to finish cannot
-// unlock the buttons while the other still runs.
-const activeJobs = new Set();
-const refreshFailed = {cli: false, plugins: false, skills: false};  // Refresh reads Retry per tab
-const refreshing = () => activeJobs.size > 0;
-const tabRefreshing = tab => [...activeJobs].some(job => job.tab === tab);
+let activeRefreshes = 0;
+const refreshFailed = {cli: false, plugins: false, skills: false};
+const refreshing = () => activeRefreshes > 0;
 const themeKey = "ai-cli-version-theme";
 const syncThemeToggle = () => {
   const dark = themeRoot.dataset.theme === "dark";
@@ -49,8 +49,9 @@ const applyLang = doc => {
   doc.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
 };
 const refreshLabel = () => {
-  const running = tabRefreshing(activeTab);
-  button.title = running ? t("refreshing") : refreshFailed[activeTab] ? t("retry") : t("refresh");
+  const running = refreshing();
+  const failed = Object.values(refreshFailed).some(Boolean);
+  button.title = running ? t("refreshing") : failed ? t("retry") : t("refresh");
   button.setAttribute("aria-label", button.title);
   button.classList.toggle("is-busy", running);
 };
@@ -85,6 +86,7 @@ const setTab = tab => {
     btn.setAttribute("aria-selected", String(btn.dataset.tab === activeTab));
   }
   if (panelCli) panelCli.hidden = activeTab !== "cli";
+  if (panelTools) panelTools.hidden = activeTab !== "tools";
   if (panelPlugins) panelPlugins.hidden = activeTab !== "plugins";
   if (panelSkills) panelSkills.hidden = activeTab !== "skills";
   syncButtons();
@@ -100,13 +102,18 @@ for (const btn of tabButtons) {
     next.focus();
   };
 }
-// Puts a freshly fetched page's CLI panel into #panel-cli, keeping tabs and #panel-plugins.
+// Puts a freshly fetched page's CLI panels into #panel-cli and #panel-tools, keeping the
+// tabs and the plugin and skill panels.
 const showCli = html => {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   const fresh = parsed.querySelector("#panel-cli") || parsed.querySelector("main");
   if (fresh && panelCli) {
     panelCli.innerHTML = fresh.innerHTML;
   }
+  const freshTools = parsed.querySelector("#panel-tools");
+  if (freshTools && panelTools) panelTools.innerHTML = freshTools.innerHTML;
+  const count = parsed.querySelector("#tools-tab-count"), shown = document.getElementById("tools-tab-count");
+  if (count && shown) shown.textContent = count.textContent;
   decorate(document);
   return Promise.resolve(document);
 };
@@ -178,7 +185,7 @@ const syncButtons = () => {
     allButton.disabled = locked;
     allButton.textContent = inventoryUpdating ? t("updating") : t("skills_update_all", {count: keys.length});
   } else {
-    const rows = [...document.querySelectorAll("tr[data-tool]")];
+    const rows = tabToolRows();
     allButton.hidden = rows.length < 2 && !queue.length;
     allButton.disabled = refreshing() || inventoryUpdating || (updating && !queue.length);
     allButton.textContent = !updating ? t("update_all", {count: rows.length}) :
@@ -197,15 +204,13 @@ const syncButtons = () => {
     b.disabled = locked;
   });
 };
-// Runs `work` (a function returning a promise) as a refresh of `tab`. A failure calls
-// onError and changes that tab's Refresh button label to Retry.
+// Keep Refresh busy until all checks finish, and show Retry if any check failed.
 const runRefresh = (tab, work, onError) => {
-  const job = {tab};
-  activeJobs.add(job);
+  activeRefreshes += 1;
   syncButtons();
   return Promise.resolve().then(work)
     .then(ok => { refreshFailed[tab] = ok === false; }, e => { refreshFailed[tab] = true; onError(e); })
-    .finally(() => { activeJobs.delete(job); syncButtons(); });
+    .finally(() => { activeRefreshes -= 1; syncButtons(); });
 };
 const ROW_CSS = ".acv-up{margin-left:8px;padding:2px 12px;border:0;border-radius:4px;" +
   "font:inherit;font-weight:400;background:var(--accent);color:var(--card);" +
@@ -601,7 +606,7 @@ if (dlgOk) dlgOk.onclick = () => {
 
 // Puts the summary above the table and the notes below it from a freshly saved page.
 const swapSummary = (doc, fresh) => {
-  for (const sel of ["#panel-cli .summary", "#foot"]) {
+  for (const sel of ["#panel-cli .summary", "#panel-tools .summary", "#foot"]) {
     const old = doc.querySelector(sel), now = fresh.querySelector(sel);
     if (old && now) old.replaceWith(doc.importNode(now, true));
   }
@@ -733,8 +738,7 @@ const refreshSkills = () => runRefresh("skills", () => {
 }, e => {
   if (panelSkills) panelSkills.replaceChildren(textEl("p", "summary bad", t("check_error", {error: String(e)})));
 });
-// Runs after this script, so refresh() below is defined; with no report on disk yet it
-// checks every tool at once.
+// Fill any panels that have no saved report yet.
 Promise.resolve().then(() => {
   try {
     const lastUpdate = JSON.parse(sessionStorage.getItem(UPDATE_SUMMARY_KEY));
@@ -803,8 +807,7 @@ allButton.onclick = () => {
     return;
   }
   if (updating) cancelQueued();
-  else enqueueTools([...document.querySelectorAll("tr[data-tool]")]
-    .map(row => row.dataset.tool));
+  else enqueueTools(tabToolRows().map(row => row.dataset.tool));
 };
 const updateTools = async () => {
   updating = true;
@@ -880,5 +883,6 @@ const refreshCli = (keepFailures = false) => runRefresh("cli", () => {
   return get("/skeleton").then(showCli)
     .then(doc => check(doc, [...doc.querySelectorAll("tr[data-row]")].map(row => row.dataset.row)));
 }, e => showCli(notice(t("check_retry", {error: e}))));
-button.onclick = () => activeTab === "plugins" ? refreshPlugins() : activeTab === "skills" ? refreshSkills() : refreshCli();
+// One CLI check fills both Agent CLIs and Tool CLIs.
+button.onclick = () => Promise.all([refreshCli(), refreshPlugins(), refreshSkills()]);
 watchReportServer(() => !isLocked());

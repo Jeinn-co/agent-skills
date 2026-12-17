@@ -43,6 +43,31 @@ Only the **latest** version and the **currently installed** version — no histo
   The CLI also updates itself when it starts, so the check runs `agy --version` with
   `AGY_CLI_DISABLE_AUTO_UPDATE=1` to stay read-only.
 
+## Tool CLIs
+
+The **Tool CLIs** tab covers the CLIs agents call. Setup does not choose them: each one is
+checked when it is installed and left out of the report when it is not.
+
+| Tool | Installed version | Latest version | Update command |
+|---|---|---|---|
+| Teamwork Graph (`twg`) | `twg upgrade --check` with `TWG_AGENT_DEFAULTS=1` (`currentVersion`) | same call (`targetVersion`); no release time | `twg upgrade --yes` |
+| GitHub CLI (`gh`) | `gh --version` | latest release of `cli/cli` on GitHub | `winget upgrade --id GitHub.cli …` or `brew upgrade gh`, by install path |
+| Notion CLI (`ntn`) | `ntn --version` | npm `ntn`, dist-tag `latest` | `npm install -g ntn@latest` |
+| Playwright CLI | `playwright-cli --version` | npm `@playwright/cli`, dist-tag `latest` | `npm install -g @playwright/cli@latest` |
+| GitKraken CLI (`gk`) | `gk version --json` (`installer`) | latest release of `gitkraken/gk-cli` on GitHub | `winget upgrade --id GitKraken.cli …` or `brew upgrade --cask gitkraken-cli`, by install path |
+
+- A tool CLI that no package manager installed (a manual download, or a `gk` bundled with
+  GitKraken Desktop) has no update command and no Update button. The row says
+  `installed via manual`.
+- The npm CLIs count as npm installs only when their package folder sits under the npm
+  prefix next to the command (Windows) or in `<prefix>/lib/node_modules` (macOS, Linux).
+- `gk` GitHub releases carry the installer's version. The installed `gk` downloads its newer
+  core itself, so the check compares the `installer` field.
+- On Windows a tool CLI that is a PowerShell script on PATH (`gk.ps1`) is run through
+  `powershell -NoProfile -File`, because PATHEXT does not list `.ps1`.
+- winget can list a release a day or more after GitHub publishes it. Until then the `gh` row
+  keeps `update available` after its Update.
+
 Each tool line is tab-separated:
 `name installed=… installed_at=… latest=… released=… released_note=… channel=… status=… update_cmd=…`,
 or `name<TAB>not installed`, or `name<TAB>check failed (<reason>)`. Times are local

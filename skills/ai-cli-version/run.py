@@ -369,12 +369,149 @@ def check_agy():
         print(f"agy\tcheck failed ({exc})")
 
 
+def tool_argv(name, *args):
+    """Like argv, but on Windows also a PowerShell script `<name>.ps1` on PATH, which
+    shutil.which skips because PATHEXT does not list .ps1."""
+    cmd = argv(name, *args)
+    if cmd is None and os.name == "nt":
+        for folder in os.environ.get("PATH", "").split(os.pathsep):
+            script = os.path.join(folder, name + ".ps1")
+            if folder and os.path.isfile(script):
+                return ["powershell", "-NoProfile", "-File", script, *args]
+    return cmd
+
+
+def tool_path(name):
+    cmd = tool_argv(name)
+    return cmd[-1] if cmd else None
+
+
+# winget id and Homebrew package of the tool CLIs those package managers carry.
+PACKAGES = {"gh": ("GitHub.cli", "gh"), "gk": ("GitKraken.cli", "--cask gitkraken-cli")}
+
+
+def package_updater(name):
+    """(where the CLI came from, its update command); no command for a manual install."""
+    real = os.path.realpath(tool_path(name) or "")
+    winget_id, brew = PACKAGES[name]
+    if os.name == "nt" and "\\winget\\" in real.lower():
+        return "winget", ("winget upgrade --id %s --exact --silent "
+                          "--accept-package-agreements --accept-source-agreements" % winget_id)
+    if "/Cellar/" in real or "/Caskroom/" in real or "/homebrew/" in real.lower():
+        return "brew", "brew upgrade " + brew
+    return "manual", ""
+
+
+def github_release(repo):
+    """(version, local release time) of `repo`'s latest GitHub release."""
+    release = get_json("https://api.github.com/repos/%s/releases/latest" % repo,
+                       {"Accept": "application/vnd.github+json"})
+    return parse_version(release.get("tag_name")), local_from_iso(release.get("published_at"))
+
+
+def check_twg():
+    cmd = tool_argv("twg", "upgrade", "--check")
+    if cmd is None:
+        print("twg\tnot installed")
+        return
+    try:
+        # Agent mode prints the check as YAML fields; the plain mode is prose.
+        out = run(cmd, {"TWG_AGENT_DEFAULTS": "1"})
+        field = lambda key: (re.search(r'\b%s:\s*"?([^"\s]+)' % key, out) or [None, None])[1]
+        installed = parse_version(field("currentVersion"))
+        latest = parse_version(field("targetVersion"))
+        if latest is None and re.search(r"up.?to.?date|current|latest", field("status") or ""):
+            latest = installed
+        if installed is None or latest is None:
+            raise RuntimeError("unrecognised `twg upgrade --check` output")
+        emit("twg", installed, install_time(tool_path("twg")), latest, None,
+             "not published: twg names no release date", field("installMethod") or "?",
+             "twg upgrade --yes")
+    except Exception as exc:  # noqa: BLE001
+        print(f"twg\tcheck failed ({exc})")
+
+
+def check_gh():
+    cmd = tool_argv("gh", "--version")
+    if cmd is None:
+        print("gh\tnot installed")
+        return
+    try:
+        installed = parse_version(run(cmd))
+        latest, released = github_release("cli/cli")
+        source, update = package_updater("gh")
+        emit("gh", installed, package_dir_time("gh"), latest, released, "official GitHub release",
+             source, update)
+    except Exception as exc:  # noqa: BLE001
+        print(f"gh\tcheck failed ({exc})")
+
+
+def check_gk():
+    cmd = tool_argv("gk", "version", "--json")
+    if cmd is None:
+        print("gk\tnot installed")
+        return
+    try:
+        data = json.loads(run(cmd).strip().splitlines()[-1])
+        # GitHub releases carry the installer's version; gk downloads its newer core itself.
+        installed = parse_version(data.get("installer"))
+        latest, released = github_release("gitkraken/gk-cli")
+        source, update = package_updater("gk")
+        emit("gk", installed, install_time(tool_path("gk")), latest, released,
+             "official GitHub release", source, update)
+    except Exception as exc:  # noqa: BLE001
+        print(f"gk\tcheck failed ({exc})")
+
+
+# npm package behind each tool CLI that npm installs.
+NPM_TOOLS = {"ntn": "ntn", "playwright-cli": "@playwright/cli"}
+
+
+def npm_package_dir(name, package):
+    """The package folder when `npm install -g` put `name` on PATH, else None. The shim sits
+    in the npm prefix on Windows and in <prefix>/bin elsewhere."""
+    path = shutil.which(name)
+    if not path:
+        return None
+    shims = os.path.dirname(path)
+    for root in (shims, os.path.join(os.path.dirname(shims), "lib")):
+        folder = os.path.join(root, "node_modules", *package.split("/"))
+        if os.path.isdir(folder):
+            return folder
+    return None
+
+
+def check_npm_tool(name):
+    package = NPM_TOOLS[name]
+    cmd = tool_argv(name, "--version")
+    if cmd is None:
+        print(f"{name}\tnot installed")
+        return
+    try:
+        installed = parse_version(run(cmd))
+        tags, times = npm_package(package)
+        latest = parse_version(tags.get("latest"))
+        folder = npm_package_dir(name, package)
+        emit(name, installed, install_time(folder) or package_dir_time(name), latest,
+             local_from_iso(times.get(fmt(latest))), "npm publish", "npm" if folder else "manual",
+             "npm install -g %s@latest" % package if folder else "")
+    except Exception as exc:  # noqa: BLE001
+        print(f"{name}\tcheck failed ({exc})")
+
+
 def check_skill():
     print(check_skill_update('ai-cli-version', Path(__file__).resolve().parent, timeout=TIMEOUT))
 
 
+# The agent CLIs, which setup chooses from, then the tool CLIs those agents call. The tool
+# CLIs have their own tab and are checked whenever they are installed.
+AGENT_CLIS = ("claude", "codex", "grok", "muse", "agy")
+TOOL_CLIS = ("twg", "gh", "ntn", "playwright-cli", "gk")
 CHECKS = {"claude": check_claude, "codex": check_codex, "grok": check_grok,
-          "muse": check_muse, "agy": check_agy}
+          "muse": check_muse, "agy": check_agy,
+          "twg": check_twg, "gh": check_gh, "gk": check_gk,
+          "ntn": lambda: check_npm_tool("ntn"),
+          "playwright-cli": lambda: check_npm_tool("playwright-cli")}
 
 
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"),
@@ -411,34 +548,39 @@ def output_format():
     return value if value in OUTPUTS else "html"
 
 
-def selected_tools():
-    """Tools chosen with --set-tools; every tool when there is no valid config."""
+def selected_agents():
+    """Agent CLIs chosen with --set-tools; every one when there is no valid config."""
     tools = load_config().get("tools")
-    picked = [name for name in CHECKS if isinstance(tools, list) and name in tools]
-    return picked or list(CHECKS)
+    picked = [name for name in AGENT_CLIS if isinstance(tools, list) and name in tools]
+    return picked or list(AGENT_CLIS)
+
+
+def selected_tools():
+    """What the report checks: setup's agent CLIs, then every installed tool CLI."""
+    return selected_agents() + [name for name in TOOL_CLIS if tool_argv(name)]
 
 
 def installed_tools():
-    """Tools whose CLI is present, using the same lookups as the checks."""
+    """Agent CLIs whose CLI is present, using the same lookups as the checks."""
     agy = os.path.join(HOME, ".gemini", "bin", "agy.exe" if os.name == "nt" else "agy")
     found = {name: shutil.which(name) is not None for name in ("claude", "codex", "grok", "muse")}
     found["agy"] = os.path.isfile(agy)
-    return [name for name in CHECKS if found[name]]
+    return [name for name in AGENT_CLIS if found[name]]
 
 
 def set_tools(arg):
-    """Save the tools to check; `all` removes the config so every tool is checked."""
+    """Save the agent CLIs to check; `all` removes the config so every one is checked."""
     config = load_config()
     if arg.strip().lower() == "all":
         config.pop("tools", None)
         save_config(config)
-        return list(CHECKS)
+        return list(AGENT_CLIS)
     names = [n.strip().lower() for n in arg.split(",") if n.strip()]
-    unknown = [n for n in names if n not in CHECKS]
+    unknown = [n for n in names if n not in AGENT_CLIS]
     if unknown or not names:
         raise SystemExit("unknown tool(s): %s; choose from %s or all"
-                         % (", ".join(unknown) or "none given", ",".join(CHECKS)))
-    picked = [name for name in CHECKS if name in names]
+                         % (", ".join(unknown) or "none given", ",".join(AGENT_CLIS)))
+    picked = [name for name in AGENT_CLIS if name in names]
     config["tools"] = picked
     save_config(config)
     return picked
@@ -516,6 +658,9 @@ def update_plan(name, update_cmd=""):
         steps = [cmd.split() for cmd in update_cmd.split(";") if cmd.strip()]
         allowed = (["codex", "update"], CODEX_DAEMON_UPDATE.split())
         return [(argv(*step), {}) for step in steps if step in allowed] or [(argv("codex", "update"), {})]
+    if name in TOOL_CLIS:  # the command this run's own check chose; none for a manual install
+        step = update_cmd.split()
+        return [(tool_argv(*step), {})] if step else []
     return [(argv(name, "update"), {})]
 
 
@@ -533,8 +678,11 @@ def run_update(name, on_line=lambda line: None):
         return {"ok": True, "output": "already up to date"}
     if "status=update available" not in row:
         return {"ok": False, "error": row.strip().split("\t")[-1][:300]}
+    plan = update_plan(name, update_cmd_of(row))
+    if not plan:
+        return {"ok": False, "error": "installed by hand: no updater to run"}
     result = {"ok": False, "error": "not installed"}
-    for args, extra in update_plan(name, update_cmd_of(row)):
+    for args, extra in plan:
         if not args:
             return {"ok": False, "error": "not installed"}
         result = run_step(args, extra, on_line)
@@ -770,7 +918,7 @@ def written_ms():
 def head_lines(tools):
     """A report's first lines: version, and the tools setup leaves out."""
     lines = [f"### ai-cli-version {VERSION}"]
-    skipped = [name for name in CHECKS if name not in tools]
+    skipped = [name for name in AGENT_CLIS if name not in tools]
     if skipped:
         lines.append("### skipped " + ",".join(skipped))
     return lines

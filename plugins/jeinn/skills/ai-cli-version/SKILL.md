@@ -1,6 +1,6 @@
 ---
 name: ai-cli-version
-description: Check CLI versions, installed agent plugins, and standalone skill updates across Claude Code, Codex, Grok Build, Muse Code, and Antigravity.
+description: Check CLI versions, installed agent plugins, and standalone skill updates across Claude Code, Codex, Grok Build, Muse Code, and Antigravity, plus the tool CLIs agents call (twg, gh, ntn, Playwright CLI, gk).
 ---
 
 From the task workspace, run `python3 "<plugin-root>/prepare.py" ai-cli-version`

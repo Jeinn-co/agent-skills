@@ -18,6 +18,10 @@ I18N = ReportI18n(SKILL_DIR, "ai-cli-version-lang")
 
 NAMES = {"claude": "Claude Code", "codex": "Codex", "grok": "Grok Build", "muse": "Muse Code",
          "agy": "Antigravity"}
+# The tool CLIs agents call, shown in their own tab; run.py lists the same names.
+TOOL_NAMES = {"twg": "Teamwork Graph (twg)", "gh": "GitHub CLI (gh)", "ntn": "Notion CLI (ntn)",
+              "playwright-cli": "Playwright CLI", "gk": "GitKraken CLI (gk)"}
+NAMES.update(TOOL_NAMES)
 # Product marks from AI Model Compare (src/logos.ts).
 LOGOS = json.loads((SKILL_DIR / "data/logos.json").read_text(encoding="utf-8"))
 COMPARE = "https://jeinn-co.github.io/ai-model-compare/"
@@ -105,18 +109,25 @@ def row(r, loading=False):
                 % (row_id, late, label, kind, bi('not_installed') if kind == "muted" else esc(r["note"]), kind,
                    bi('not_installed') if kind == "muted" else bi('check_failed')))
     released = r.get("released", "?")
-    release_label = "github_release" if r["name"] == "agy" and released != "?" else "released"
+    github = r["name"] in ("agy", "gh", "gk")
+    release_label = "github_release" if github and released != "?" else "released"
     if r["name"] == "grok" and released != "?":
         released = "≤ " + released + " *"
     status = r.get("status", "?")
+    update_cmd = r.get("update_cmd", "")
     if status == "update available":
-        badge = ('<span class="badge up">%s</span> <code>%s</code>' % (bi('update_badge'), esc(r.get("update_cmd", ""))))
+        command = ' <code>%s</code>' % esc(update_cmd) if update_cmd else ""
+        badge = '<span class="badge up">%s</span>%s' % (bi('update_badge'), command)
     elif status == "up to date":
         badge = '<span class="badge ok">%s</span>' % bi('up_to_date')
     else:
         badge = '<span class="badge muted">%s</span>' % esc(status)
-    # data-tool marks rows the served page gives an Update button.
-    marker = row_id + (' data-tool="%s"' % esc(r["name"]) if status == "update available" else "")
+    # data-tool marks rows the served page gives an Update button; a tool CLI installed
+    # by hand has no updater to run.
+    updatable = status == "update available" and update_cmd
+    marker = row_id + (' data-tool="%s"' % esc(r["name"]) if updatable else "")
+    # A tool CLI's channel names where it was installed from.
+    channel_label = 'installed_via' if r["name"] in TOOL_NAMES else 'channel'
     # Codex's background daemon updates separately; show it only when it lags the CLI.
     daemon = r.get("daemon")
     lag = (' <div class="sub">daemon %s</div>' % esc(daemon)
@@ -125,7 +136,7 @@ def row(r, loading=False):
             "<td><b>%s</b> <span class=\"sub\">%s %s</span></td><td>%s"
             "<div class=\"sub\">%s %s</div></td></tr>"
             % (marker, label, esc(r.get("installed", "?")), esc(r.get("installed_at", "?")), lag,
-               esc(r.get("latest", "?")), bi(release_label), esc(released), badge, bi('channel'), esc(r.get("channel", "?"))))
+               esc(r.get("latest", "?")), bi(release_label), esc(released), badge, bi(channel_label), esc(r.get("channel", "?"))))
 
 
 def row_html(lines):
@@ -722,11 +733,10 @@ def render_skills_panel(skills_data=None, loading=False):
     )
 
 
-def render(lines, now=None, loading=False, plugins_data=None, skills_data=None):
-    """The whole page; `loading` shows every tool's row as a skeleton."""
-    now = now or datetime.datetime.now()
-    version, skipped, rows = parse(lines)
-    body = "".join(row(r, loading) for r in rows)
+def status_summary(rows, loading):
+    """The line above a CLI table: what is outdated and what failed to check."""
+    if loading:
+        return '<p class="summary muted">%s</p>' % bi('checking_versions')
     outdated = [NAMES[r["name"]] for r in rows if r.get("status") == "update available"]
     failed = [NAMES[r["name"]] for r in rows if r.get("note") not in (None, "not installed")]
     parts = []
@@ -735,11 +745,20 @@ def render(lines, now=None, loading=False, plugins_data=None, skills_data=None):
                         suffix="" if len(outdated) == 1 else "s", names=esc(", ".join(outdated))))
     if failed:
         parts.append(bi("checks_failed", names=esc(", ".join(failed))))
-    if loading:
-        summary_html = '<p class="summary muted">%s</p>' % bi('checking_versions')
-    else:
-        kind = "up" if outdated else "bad" if failed else "ok"
-        summary_html = '<p class="summary %s">%s</p>' % (kind, " · ".join(parts) or bi("all_up_to_date"))
+    kind = "up" if outdated else "bad" if failed else "ok"
+    return '<p class="summary %s">%s</p>' % (kind, " · ".join(parts) or bi("all_up_to_date"))
+
+
+def render(lines, now=None, loading=False, plugins_data=None, skills_data=None):
+    """The whole page; `loading` shows every tool's row as a skeleton."""
+    now = now or datetime.datetime.now()
+    version, skipped, all_rows = parse(lines)
+    rows = [r for r in all_rows if r["name"] not in TOOL_NAMES]
+    tool_rows = [r for r in all_rows if r["name"] in TOOL_NAMES]
+    body = "".join(row(r, loading) for r in rows)
+    summary_html = status_summary(rows, loading)
+    tools_summary = (status_summary(tool_rows, loading) if tool_rows else
+                     '<p class="summary muted">%s</p>' % bi("tools_none"))
     grok = not loading and any(r["name"] == "grok" and "note" not in r for r in rows)
     foot = '<p class="foot">%s</p>' % bi('grok_release_note') if grok else ''
     skip = '<p class="foot">%s %s</p>' % (bi('not_checked_label'), esc(', '.join(skipped))) if skipped else ''
@@ -755,6 +774,9 @@ def render(lines, now=None, loading=False, plugins_data=None, skills_data=None):
     page = I18N.template(PAGE)
     for key, value in (("time", esc(now.strftime("%m-%d %H:%M"))), ("version", esc(version)),
                        ("rows", body), ("summary", summary_html), ("foot", foot),
+                       ("tools_rows", "".join(row(r, loading) for r in tool_rows)),
+                       ("tools_summary", tools_summary),
+                       ("tools_count", str(len(tool_rows)) if tool_rows else ""),
                        ("skipped", skip), ("plugins_panel", plugins_panel),
                        ("plugins_count", plugins_count), ("skills_panel", skills_panel),
                        ("skills_count", skills_count), ("compare", esc(COMPARE)),
