@@ -418,11 +418,14 @@ def list_claude_plugins():
     cmd = cli_argv("claude", "plugin", "list", "--json")
     if not cmd:
         return None
-    try:
-        raw = run_json(cmd, LIST_TIMEOUT)
-    except Exception as exc:  # noqa: BLE001
-        return _group("claude", error=str(exc))
-    marketplaces = _claude_marketplaces()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list_fut = pool.submit(run_json, cmd, LIST_TIMEOUT)
+        mp_fut = pool.submit(_claude_marketplaces)
+        try:
+            raw = list_fut.result()
+        except Exception as exc:  # noqa: BLE001
+            return _group("claude", error=str(exc))
+        marketplaces = mp_fut.result()
     plugins = [p for p in (_claude_record(item, marketplaces)
                            for item in (raw if isinstance(raw, list) else [])
                            if isinstance(item, dict)) if p]
@@ -599,7 +602,12 @@ def _agy_manifest_repo_hint(folder):
     return None
 
 
-def _agy_git_pull_target(path, github_url):
+def _has_direct_git():
+    git_argv = cli_argv("git")
+    return bool(git_argv and os.path.basename(git_argv[0]).lower() != "cmd")
+
+
+def _agy_git_pull_target(path, github_url, *, has_git=None):
     """Return resolved plugin dir for Windows in-place `git pull`, or None.
 
     On Windows, `agy plugin install` renames the installed plugin directory aside,
@@ -608,8 +616,9 @@ def _agy_git_pull_target(path, github_url):
     """
     if os.name != "nt" or not path:
         return None
-    git_argv = cli_argv("git")
-    if not git_argv or os.path.basename(git_argv[0]).lower() == "cmd":
+    if has_git is None:
+        has_git = _has_direct_git()
+    if not has_git:
         return None
     resolved = _resolved_path(path)
     if not resolved or resolved.startswith("-") or not os.path.isdir(os.path.join(resolved, ".git")):
@@ -619,7 +628,7 @@ def _agy_git_pull_target(path, github_url):
     return resolved
 
 
-def _agy_record(item, cfg_plugins):
+def _agy_record(item, cfg_plugins, *, has_git=None):
     name = str(item.get("name") or "")
     if not name:
         return None
@@ -637,7 +646,7 @@ def _agy_record(item, cfg_plugins):
     github_url = _confirmed_agy_github_source(item, cfg_entry)
     if github_url:
         slug = github_slug(github_url)
-        git_dir = _agy_git_pull_target(path, github_url)
+        git_dir = _agy_git_pull_target(path, github_url, has_git=has_git)
         if git_dir:
             commands, unsafe = [["git", "-C", git_dir, "pull", "--ff-only", "--autostash"]], ""
             strategy = "agy_git_pull"
@@ -678,7 +687,8 @@ def list_agy_plugins():
     except Exception as exc:  # noqa: BLE001
         return _group("agy", error=str(exc))
     cfg_plugins = _load_agy_config_plugins()
-    plugins = [p for p in (_agy_record(item, cfg_plugins)
+    has_git = _has_direct_git() if os.name == "nt" else False
+    plugins = [p for p in (_agy_record(item, cfg_plugins, has_git=has_git)
                            for item in (raw if isinstance(raw, list) else [])
                            if isinstance(item, dict)) if p]
     return _group("agy", plugins)
@@ -718,26 +728,35 @@ def _check_latest(client, plugin):
 
 def _enrich_latest_versions(groups):
     """Populate `latest_version`, `update_status`, `version_jump` in parallel (read-only)."""
-    client = GitHubRawClient(timeout=REMOTE_TIMEOUT)
     targets = [p for g in groups for p in (g.get("plugins") or []) if p.get("_check_spec")]
     if targets:
-        with ThreadPoolExecutor(max_workers=min(8, len(targets))) as pool:
+        with GitHubRawClient(timeout=REMOTE_TIMEOUT) as client, \
+                ThreadPoolExecutor(max_workers=min(8, len(targets))) as pool:
             list(pool.map(lambda p: _check_latest(client, p), targets))
 
 
 def _finish_groups(groups):
     """Bind update plans and sort each group: updates first, then by source and name."""
+    base_argv = {}
+    cwd = os.getcwd()
     for g in groups:
         plugins = g.get("plugins") or []
         for p in plugins:
             spec = p.pop("_check_spec", None)
             install_target = p.pop("_install_target", None)
             if p["updatable"]:
-                cwd = os.getcwd() if p["scope"] in ("project", "local") else None
-                p["update_argv"] = [cli_argv(*command) for command in p["commands"]]
+                scope_cwd = cwd if p["scope"] in ("project", "local") else None
+                argv_list = []
+                for command in p["commands"]:
+                    head = command[0]
+                    if head not in base_argv:
+                        base_argv[head] = cli_argv(head)
+                    base = base_argv[head]
+                    argv_list.append([*base, *command[1:]] if base else None)
+                p["update_argv"] = argv_list
                 p["plan_fingerprint"] = plan_fingerprint(
                     p["key"], p["version"], p["update_strategy"], p["update_target"],
-                    p["source"], spec, install_target, cwd, p["marketplace_affected"],
+                    p["source"], spec, install_target, scope_cwd, p["marketplace_affected"],
                     p["commands"], p["update_argv"],
                 )
         plugins.sort(key=lambda p: (
@@ -822,7 +841,8 @@ def run_plugin_updates(keys, on_line=lambda line: None, *, fingerprints=None):
         return {"ok": False, "error": "no plugins selected", "results": [], "plugins": list_all_plugins()}
 
     on_line("reading installed plugins")
-    before_map = _index_plugins(list_all_plugins(check_remote=False))
+    target_agents = [a for a in PLUGIN_AGENTS if any(k.startswith(a + ":") for k in unique_keys)]
+    before_map = _index_plugins(list_all_plugins(agents=target_agents, check_remote=False)) if target_agents else {}
     fingerprints = fingerprints if isinstance(fingerprints, dict) else {}
     for key in unique_keys:
         plugin = before_map.get(key) or {}

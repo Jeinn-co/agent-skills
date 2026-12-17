@@ -19,6 +19,15 @@ CODEX_DIR = os.environ.get("CODEX_HOME") or os.path.join(HOME, ".codex")
 GEMINI_CONFIG_DIR = os.path.join(HOME, ".gemini", "config")
 AGENTS_DIR = os.path.join(HOME, ".agents")
 
+# Tool CLIs agents call (id -> display name), shared by run.py and html_report.py.
+TOOL_NAMES = {
+    "twg": "Teamwork Graph (twg)",
+    "gh": "GitHub CLI (gh)",
+    "ntn": "Notion CLI (ntn)",
+    "playwright-cli": "Playwright CLI",
+    "gk": "GitKraken CLI (gk)",
+}
+
 _SHIM = (".cmd", ".bat")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 # Values spliced into a CLI command line. `cmd /c` re-parses its arguments, so `&`, `|`,
@@ -40,13 +49,13 @@ def validate_arg(value, label="argument"):
     return text
 
 
-def agy_cli_path():
+def agy_cli_path(home=None):
     """Return ~/.gemini/bin/agy(.exe) if present, else None.
 
     Never resolves `agy` from PATH because the Antigravity IDE installs an editor
     launcher with the same name, and running that opens a window.
     """
-    cli = os.path.join(HOME, ".gemini", "bin", "agy.exe" if os.name == "nt" else "agy")
+    cli = os.path.join(home or HOME, ".gemini", "bin", "agy.exe" if os.name == "nt" else "agy")
     return cli if os.path.isfile(cli) else None
 
 

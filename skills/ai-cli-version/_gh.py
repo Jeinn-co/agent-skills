@@ -125,13 +125,32 @@ class GitHubRawClient:
         self._timeout = timeout
         self._lock = threading.Lock()
         self._cache = {}
+        self._inflight = {}
+        self._conns = []
         self._local = threading.local()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.close()
+
+    def close(self):
+        with self._lock:
+            conns, self._conns = self._conns, []
+        for conn in conns:
+            try:
+                conn.close()
+            except OSError:
+                pass
 
     def _conn(self):
         conn = getattr(self._local, "conn", None)
         if conn is None:
             conn = http.client.HTTPSConnection(self.HOST, timeout=self._timeout, context=_SSL_CTX)
             self._local.conn = conn
+            with self._lock:
+                self._conns.append(conn)
         return conn
 
     def _reset_conn(self):
@@ -141,6 +160,9 @@ class GitHubRawClient:
                 conn.close()
             except OSError:
                 pass
+            with self._lock:
+                if conn in self._conns:
+                    self._conns.remove(conn)
             self._local.conn = None
 
     def _request(self, method, path):
@@ -161,13 +183,29 @@ class GitHubRawClient:
     def _cached(self, method, repo, rel_path, ref):
         path = urllib.parse.quote("/%s/%s/%s" % (repo, ref or "HEAD", rel_path.lstrip("/")))
         key = (method, path)
-        with self._lock:
-            if key in self._cache:
-                return self._cache[key]
-        result = self._request(method, path)
-        with self._lock:
-            self._cache[key] = result
-        return result
+        while True:
+            with self._lock:
+                if key in self._cache:
+                    return self._cache[key]
+                wait = self._inflight.get(key)
+                if wait is None:
+                    wait = threading.Event()
+                    self._inflight[key] = wait
+                    owner = True
+                else:
+                    owner = False
+            if not owner:
+                wait.wait()
+                continue
+            try:
+                result = self._request(method, path)
+                with self._lock:
+                    self._cache[key] = result
+                return result
+            finally:
+                with self._lock:
+                    self._inflight.pop(key, None)
+                wait.set()
 
     def exists(self, repo, rel_path, ref="HEAD"):
         return self._cached("HEAD", repo, rel_path, ref)[0] == 200

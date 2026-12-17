@@ -11,17 +11,14 @@ import json
 
 SKILL_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SKILL_DIR))
+from _proc import TOOL_NAMES
 from plugins import jeinn_runtime_versions
 from report_i18n import ReportI18n
 
 I18N = ReportI18n(SKILL_DIR, "ai-cli-version-lang")
 
 NAMES = {"claude": "Claude Code", "codex": "Codex", "grok": "Grok Build", "muse": "Muse Code",
-         "agy": "Antigravity"}
-# The tool CLIs agents call, shown in their own tab; run.py lists the same names.
-TOOL_NAMES = {"twg": "Teamwork Graph (twg)", "gh": "GitHub CLI (gh)", "ntn": "Notion CLI (ntn)",
-              "playwright-cli": "Playwright CLI", "gk": "GitKraken CLI (gk)"}
-NAMES.update(TOOL_NAMES)
+         "agy": "Antigravity", **TOOL_NAMES}
 # Product marks from AI Model Compare (src/logos.ts).
 LOGOS = json.loads((SKILL_DIR / "data/logos.json").read_text(encoding="utf-8"))
 COMPARE = "https://jeinn-co.github.io/ai-model-compare/"
@@ -59,13 +56,23 @@ def summary(lines, prompt=True):
     """The chat lines: the → summary, any `Not checked` line, and the y/Esc prompt
     (left out when the served page's own Update buttons decide)."""
     _, skipped, rows = parse(lines)
-    outdated = [NAMES[r["name"]] for r in rows if r.get("status") == "update available"]
+    outdated = [NAMES[r["name"]] for r in rows
+                if r.get("status") == "update available" and r.get("update_cmd") != ""]
+    manual = [NAMES[r["name"]] for r in rows
+              if r.get("status") == "update available" and r.get("update_cmd") == ""]
     failed = [NAMES[r["name"]] for r in rows if r.get("note") not in (None, "not installed")]
-    n = len(outdated)
-    out = ["> **→ %d update%s available:** %s." % (n, "" if n == 1 else "s", ", ".join(outdated))
-           if n else ("> **Check failed:** %s." % ", ".join(failed) if failed else
-                      "> **All up to date.**")]
-    if failed and n:
+    n, m = len(outdated), len(manual)
+    if n:
+        out = ["> **→ %d update%s available:** %s." % (n, "" if n == 1 else "s", ", ".join(outdated))]
+        if manual:
+            out.append("_Manual update available: %s_" % ", ".join(manual))
+    elif m:
+        out = ["> **→ %d manual update%s available:** %s." % (m, "" if m == 1 else "s", ", ".join(manual))]
+    elif failed:
+        out = ["> **Check failed:** %s." % ", ".join(failed)]
+    else:
+        out = ["> **All up to date.**"]
+    if failed and (n or m):
         out.append("_Check failed: %s_" % ", ".join(failed))
     if skipped:
         out.append("_Not checked (setup): %s_" % ", ".join(skipped))
@@ -233,7 +240,7 @@ def _legend(items):
     return '<div class="legend" aria-label="Status legend">%s</div>' % "".join(parts)
 
 
-def _render_plugin_group(g, cross_index):
+def _render_plugin_group(g, cross_index, runtime_cache=None):
     """Render one agent's plugin group card."""
     agent = g["agent"]
     g_plugins = g.get("plugins") or []
@@ -334,7 +341,13 @@ def _render_plugin_group(g, cross_index):
                 action_cell = '<div class="plugin-reason">%s</div>' % _plugin_reason(p)
             panel_id = "acc-%s-%d" % (agent, idx)
             pname = p.get("name") or p.get("id") or "?"
-            runtime_version, skill_versions = jeinn_runtime_versions(p)
+            rt_key = (p.get("short_name"), p.get("repo_url"), p.get("version"))
+            if runtime_cache is not None and rt_key in runtime_cache:
+                runtime_version, skill_versions = runtime_cache[rt_key]
+            else:
+                runtime_version, skill_versions = jeinn_runtime_versions(p)
+                if runtime_cache is not None:
+                    runtime_cache[rt_key] = (runtime_version, skill_versions)
             contents = p.get("contents") or {}
             if skill_versions:
                 skills = set(contents.get("skills") or []) | skill_versions.keys()
@@ -471,7 +484,8 @@ def render_plugins_panel(plugins_data=None, loading=False):
             if key_name:
                 cross_index.setdefault(key_name, []).append((g_agent, p.get("version") or "?"))
 
-    cards = [_render_plugin_group(g, cross_index) for g in groups]
+    runtime_cache = {}
+    cards = [_render_plugin_group(g, cross_index, runtime_cache) for g in groups]
 
     skipped_html = ""
     if skipped:
@@ -571,28 +585,18 @@ def render_skills_panel(skills_data=None, loading=False):
         )
 
         lines = []
-        if mode in ("shared", "shared_all"):
-            if primary_name:
-                lines.append('<div>%s</div>' % bi("skills_primary_label", primary=primary_name))
-            if linked:
-                lines.append('<div class="sub">%s</div>' % bi("skills_link_label", agents=esc(", ".join(linked))))
-            if direct:
-                lines.append('<div class="sub">%s</div>' % bi("skills_direct_label", agents=esc(", ".join(direct))))
-        elif mode == "shared_direct":
-            lines.append('<div>%s</div>' % bi("skills_primary_label", primary=bi("skills_shared_hub")))
-            if direct:
-                lines.append('<div class="sub">%s</div>' % bi("skills_direct_label", agents=esc(", ".join(direct))))
-        elif mode == "separate":
+        if mode == "separate":
             if separate:
                 lines.append('<div>%s</div>' % bi("skills_separate_label", agents=esc(", ".join(separate))))
-        elif mode == "mixed":
-            if primary_name:
-                lines.append('<div>%s</div>' % bi("skills_primary_label", primary=primary_name))
-            if linked:
+        elif mode in ("shared", "shared_all", "shared_direct", "mixed"):
+            heading = bi("skills_shared_hub") if mode == "shared_direct" else primary_name
+            if heading:
+                lines.append('<div>%s</div>' % bi("skills_primary_label", primary=heading))
+            if linked and mode != "shared_direct":
                 lines.append('<div class="sub">%s</div>' % bi("skills_link_label", agents=esc(", ".join(linked))))
             if direct:
                 lines.append('<div class="sub">%s</div>' % bi("skills_direct_label", agents=esc(", ".join(direct))))
-            if separate:
+            if separate and mode == "mixed":
                 lines.append('<div class="sub">%s</div>' % bi("skills_separate_label", agents=esc(", ".join(separate))))
         agents_html = "".join(lines)
 
@@ -654,7 +658,7 @@ def render_skills_panel(skills_data=None, loading=False):
                 " ".join(NAMES.get(a, a) for a in agents),
             ]
         ).lower()
-        row_html = (
+        tr_html = (
             '<tr data-skill-row="%s" data-skill-search="%s" data-skill-attention="%s">'
             '<td class="skill-name-cell"><div class="plugin-name">%s</div>%s</td>'
             '<td>%s</td>'
@@ -665,9 +669,9 @@ def render_skills_panel(skills_data=None, loading=False):
             % (esc(key), esc(search_blob), needs_attention, esc(s["name"]), ver_sub, agents_html, source_html, upstream_html, status_html)
         )
         if mode in ("shared", "shared_all", "shared_direct", "mixed"):
-            shared_rows.append(row_html)
+            shared_rows.append(tr_html)
         else:
-            separate_rows.append(row_html)
+            separate_rows.append(tr_html)
 
     def section_card(title_key, row_list):
         head = (
@@ -771,19 +775,27 @@ def render(lines, now=None, loading=False, plugins_data=None, skills_data=None):
     skills_count = ""
     if isinstance(skills_data, dict):
         skills_count = str(len(skills_data.get("skills") or []))
-    page = I18N.template(PAGE)
-    for key, value in (("time", esc(now.strftime("%m-%d %H:%M"))), ("version", esc(version)),
-                       ("rows", body), ("summary", summary_html), ("foot", foot),
-                       ("tools_rows", "".join(row(r, loading) for r in tool_rows)),
-                       ("tools_summary", tools_summary),
-                       ("tools_count", str(len(tool_rows)) if tool_rows else ""),
-                       ("skipped", skip), ("plugins_panel", plugins_panel),
-                       ("plugins_count", plugins_count), ("skills_panel", skills_panel),
-                       ("skills_count", skills_count), ("compare", esc(COMPARE)),
-                       ("dark", DARK), ("language_button", I18N.language_button),
-                       ("lang_head", I18N.head()), ("lang_script", I18N.language_script())):
-        page = page.replace("@@%s@@" % key, value)
-    return page
+    values = {
+        "time": esc(now.strftime("%m-%d %H:%M")),
+        "version": esc(version),
+        "rows": body,
+        "summary": summary_html,
+        "foot": foot,
+        "tools_rows": "".join(row(r, loading) for r in tool_rows),
+        "tools_summary": tools_summary,
+        "tools_count": str(len(tool_rows)) if tool_rows else "",
+        "skipped": skip,
+        "plugins_panel": plugins_panel,
+        "plugins_count": plugins_count,
+        "skills_panel": skills_panel,
+        "skills_count": skills_count,
+        "compare": esc(COMPARE),
+        "dark": DARK,
+        "language_button": I18N.language_button,
+        "lang_head": LANG_HEAD,
+        "lang_script": LANG_SCRIPT,
+    }
+    return _PLACEHOLDER_RE.sub(lambda m: values.get(m.group(1), m.group(0)), PAGE_TEMPLATE)
 
 
 # Dark theme colors for the explicit Light / Dark switch.
@@ -791,3 +803,7 @@ DARK = ("--bg:#1e293b;--card:#334155;--text:#f1f5f9;--muted:#cbd5e1;--line:#4755
         "--track:#475569;--ok:#4ade80;--up:#fbbf24;--bad:#fca5a5;--accent:#93c5fd")
 
 PAGE = (Path(__file__).resolve().parent / 'templates/report.html').read_text(encoding="utf-8")
+PAGE_TEMPLATE = I18N.template(PAGE)
+LANG_HEAD = I18N.head()
+LANG_SCRIPT = I18N.language_script()
+_PLACEHOLDER_RE = re.compile(r"@@(\w+)@@")

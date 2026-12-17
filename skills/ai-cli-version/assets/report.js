@@ -833,14 +833,18 @@ const updateTools = async () => {
     cell.appendChild(status);
     if (up) up.textContent = t("updating");
     const start = Date.now();
-    let line = "";
-    const tick = setInterval(() => {
-      fetch("/progress").then(r => r.json()).then(p => {
+    let line = "", tick = null;
+    const poll = async () => {
+      try {
+        const p = await fetch("/progress").then(ok).then(r => r.json());
         line = p.tool === tool ? p.line || "" : "";
-      }).catch(() => {});
+      } catch (e) {}
+      if (tick === null) return;
       status.textContent = Math.round((Date.now() - start) / 1000) + "s" + (line ? " · " + line : "");
       status.title = line;
-    }, 500);
+      tick = setTimeout(poll, 500);
+    };
+    tick = setTimeout(poll, 500);
     let result;
     try {
       const r = await fetch("/update?tool=" + encodeURIComponent(tool),
@@ -849,7 +853,8 @@ const updateTools = async () => {
     } catch (e) {
       result = {ok: false, error: String(e)};
     }
-    clearInterval(tick);
+    clearTimeout(tick);
+    tick = null;
     if (result.ok) delete failures[tool];
     else {
       failures[tool] = result.error || "unknown error";

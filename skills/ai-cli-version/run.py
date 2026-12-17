@@ -30,7 +30,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _proc import CLAUDE_DIR, CODEX_DIR, HOME, run_cmd, stop_tree, which_argv
+from _proc import CLAUDE_DIR, CODEX_DIR, HOME, TOOL_NAMES, agy_cli_path, run_cmd, stop_tree, which_argv
 from skill_runtime import (report_source_state, report_token, server_identity, server_owned_by,
                            skill_version, spawn_report_server)
 from skill_update import check_skill_update
@@ -196,15 +196,37 @@ def emit(name, installed, installed_at, latest, released, released_note, channel
     ] + ([f"daemon={fmt(daemon)}"] if daemon else [])))
 
 
+def _both(first, second):
+    """Run `first` and `second` concurrently (e.g. local CLI + remote HTTP) and return both results."""
+    box = []
+
+    def worker():
+        try:
+            box.append((True, second()))
+        except BaseException as exc:  # noqa: BLE001
+            box.append((False, exc))
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+    try:
+        a = first()
+    finally:
+        thread.join()
+    ok, b = box[0]
+    if not ok:
+        raise b
+    return a, b
+
+
 def check_claude():
     cmd = argv("claude", "--version")
     if cmd is None:
         print("claude\tnot installed")
         return
     try:
-        installed = parse_version(run(cmd))
         channel = claude_channel()
-        tags, times = npm_package("@anthropic-ai/claude-code")
+        out, (tags, times) = _both(lambda: run(cmd), lambda: npm_package("@anthropic-ai/claude-code"))
+        installed = parse_version(out)
         if channel not in tags:
             raise RuntimeError(f"npm dist-tag '{channel}' not found")
         latest = parse_version(tags[channel])
@@ -233,8 +255,8 @@ def check_codex():
         print("codex\tnot installed")
         return
     try:
-        installed = parse_version(run(cmd))
-        tags, times = npm_package("@openai/codex")
+        out, (tags, times) = _both(lambda: run(cmd), lambda: npm_package("@openai/codex"))
+        installed = parse_version(out)
         latest = parse_version(tags.get("latest"))
         installed_at = install_time(
             first_match(os.path.join(CODEX_DIR, "packages", "standalone", "releases", f"{fmt(installed)}-*"))
@@ -292,12 +314,9 @@ def check_muse():
     # The launcher kicks off a background self-update when it runs; this is a check.
     cmd = argv("muse", "--version")
     if cmd is None:
-        print("muse	not installed")
+        print("muse\tnot installed")
         return
     try:
-        installed = muse_version(run(cmd, {"MUSE_NO_AUTO_UPDATE": "1"}))
-        if installed is None:
-            raise RuntimeError("unrecognised `muse --version` output")
         home = os.path.dirname(os.path.realpath(shutil.which("muse")))
         channel = os.environ.get("MUSE_CHANNEL")
         if not channel:
@@ -308,8 +327,14 @@ def check_muse():
                 pass
         channel = channel or "muse-stable"
         # The same unauthenticated manifest the launcher reads. It names no date.
-        manifest = get_json("https://api.meta.ai/muse-code/channels/" + channel,
-                            {"Accept": "application/json"})
+        out, manifest = _both(
+            lambda: run(cmd, {"MUSE_NO_AUTO_UPDATE": "1"}),
+            lambda: get_json("https://api.meta.ai/muse-code/channels/" + channel,
+                             {"Accept": "application/json"}),
+        )
+        installed = muse_version(out)
+        if installed is None:
+            raise RuntimeError("unrecognised `muse --version` output")
         latest = muse_version(manifest.get("version"))
         if latest is None:
             raise RuntimeError("channel manifest has no version")
@@ -322,7 +347,7 @@ def check_muse():
         emit("muse", installed, installed_at, latest, None,
              "not published: the release channel carries no date", channel, update)
     except Exception as exc:  # noqa: BLE001
-        print(f"muse	check failed ({exc})")
+        print(f"muse\tcheck failed ({exc})")
 
 
 # The Antigravity CLI's own auto-updater. Its root answers in plain text, e.g.
@@ -336,16 +361,19 @@ def check_agy():
     started = time.monotonic()
     # ~/.gemini/bin/agy, never `agy` on PATH: the Antigravity IDE installs an editor
     # launcher with the same name, and running that opens a window.
-    cli = os.path.join(HOME, ".gemini", "bin", "agy.exe" if os.name == "nt" else "agy")
-    if not os.path.isfile(cli):
+    cli = agy_cli_path(HOME)
+    if not cli:
         print("agy\tnot installed")
         return
     try:
         # The CLI updates itself on start; this keeps the check read-only.
-        installed = parse_version(run([cli, "--version"], {"AGY_CLI_DISABLE_AUTO_UPDATE": "1"}))
+        out, page = _both(
+            lambda: run([cli, "--version"], {"AGY_CLI_DISABLE_AUTO_UPDATE": "1"}),
+            lambda: get_text(AGY_UPDATER),
+        )
+        installed = parse_version(out)
         if installed is None:
             raise RuntimeError("unrecognised `agy --version` output")
-        page = get_text(AGY_UPDATER)
         match = re.search(r"Stable Version:\s*(\d+\.\d+\.\d+)", page)
         if not match:
             raise RuntimeError("updater page names no stable version")
@@ -390,9 +418,9 @@ def tool_path(name):
 PACKAGES = {"gh": ("GitHub.cli", "gh"), "gk": ("GitKraken.cli", "--cask gitkraken-cli")}
 
 
-def package_updater(name):
+def package_updater(name, path=None):
     """(where the CLI came from, its update command); no command for a manual install."""
-    real = os.path.realpath(tool_path(name) or "")
+    real = os.path.realpath(path or tool_path(name) or "")
     winget_id, brew = PACKAGES[name]
     if os.name == "nt" and "\\winget\\" in real.lower():
         return "winget", ("winget upgrade --id %s --exact --silent "
@@ -409,37 +437,57 @@ def github_release(repo):
     return parse_version(release.get("tag_name")), local_from_iso(release.get("published_at"))
 
 
+def _twg_fields(text):
+    """Parse (installed, latest, install_method) from twg YAML or JSON output."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if isinstance(data, dict):
+        get = lambda key: str(data.get(key) or "")
+    else:
+        get = lambda key: (re.search(r'\b%s:\s*"?([^"\s]+)' % key, text) or [None, ""])[1]
+    installed = parse_version(get("currentVersion"))
+    latest = parse_version(get("targetVersion"))
+    if latest is None and re.search(r"up.?to.?date|current|latest", get("status")):
+        latest = installed
+    return installed, latest, get("installMethod")
+
+
 def check_twg():
-    cmd = tool_argv("twg", "upgrade", "--check")
-    if cmd is None:
+    base = tool_argv("twg")
+    if base is None:
         print("twg\tnot installed")
         return
     try:
-        # Agent mode prints the check as YAML fields; the plain mode is prose.
-        out = run(cmd, {"TWG_AGENT_DEFAULTS": "1"})
-        field = lambda key: (re.search(r'\b%s:\s*"?([^"\s]+)' % key, out) or [None, None])[1]
-        installed = parse_version(field("currentVersion"))
-        latest = parse_version(field("targetVersion"))
-        if latest is None and re.search(r"up.?to.?date|current|latest", field("status") or ""):
-            latest = installed
+        # Agent mode prints YAML with inline fields or a `stdout:` path to the full JSON file.
+        out = run([*base, "upgrade", "--check"], {"TWG_AGENT_DEFAULTS": "1"})
+        installed, latest, method = _twg_fields(out)
+        if installed is None or latest is None:
+            match = re.search(r'(?m)^\s*stdout:\s*(.+?)\s*$', out)
+            stdout_file = match.group(1).strip().strip('"').strip("'") if match else ""
+            if stdout_file and os.path.isfile(stdout_file):
+                with open(stdout_file, encoding="utf-8", errors="replace") as fh:
+                    installed, latest, file_method = _twg_fields(fh.read())
+                method = method or file_method
         if installed is None or latest is None:
             raise RuntimeError("unrecognised `twg upgrade --check` output")
-        emit("twg", installed, install_time(tool_path("twg")), latest, None,
-             "not published: twg names no release date", field("installMethod") or "?",
+        emit("twg", installed, install_time(base[-1]), latest, None,
+             "not published: twg names no release date", method or "?",
              "twg upgrade --yes")
     except Exception as exc:  # noqa: BLE001
         print(f"twg\tcheck failed ({exc})")
 
 
 def check_gh():
-    cmd = tool_argv("gh", "--version")
-    if cmd is None:
+    base = tool_argv("gh")
+    if base is None:
         print("gh\tnot installed")
         return
     try:
-        installed = parse_version(run(cmd))
-        latest, released = github_release("cli/cli")
-        source, update = package_updater("gh")
+        out, (latest, released) = _both(lambda: run([*base, "--version"]), lambda: github_release("cli/cli"))
+        installed = parse_version(out)
+        source, update = package_updater("gh", base[-1])
         emit("gh", installed, package_dir_time("gh"), latest, released, "official GitHub release",
              source, update)
     except Exception as exc:  # noqa: BLE001
@@ -447,17 +495,18 @@ def check_gh():
 
 
 def check_gk():
-    cmd = tool_argv("gk", "version", "--json")
-    if cmd is None:
+    base = tool_argv("gk")
+    if base is None:
         print("gk\tnot installed")
         return
     try:
-        data = json.loads(run(cmd).strip().splitlines()[-1])
+        out, (latest, released) = _both(lambda: run([*base, "version", "--json"]),
+                                        lambda: github_release("gitkraken/gk-cli"))
+        data = json.loads(out.strip().splitlines()[-1])
         # GitHub releases carry the installer's version; gk downloads its newer core itself.
         installed = parse_version(data.get("installer"))
-        latest, released = github_release("gitkraken/gk-cli")
-        source, update = package_updater("gk")
-        emit("gk", installed, install_time(tool_path("gk")), latest, released,
+        source, update = package_updater("gk", base[-1])
+        emit("gk", installed, install_time(base[-1]), latest, released,
              "official GitHub release", source, update)
     except Exception as exc:  # noqa: BLE001
         print(f"gk\tcheck failed ({exc})")
@@ -488,8 +537,8 @@ def check_npm_tool(name):
         print(f"{name}\tnot installed")
         return
     try:
-        installed = parse_version(run(cmd))
-        tags, times = npm_package(package)
+        out, (tags, times) = _both(lambda: run(cmd), lambda: npm_package(package))
+        installed = parse_version(out)
         latest = parse_version(tags.get("latest"))
         folder = npm_package_dir(name, package)
         emit(name, installed, install_time(folder) or package_dir_time(name), latest,
@@ -506,7 +555,7 @@ def check_skill():
 # The agent CLIs, which setup chooses from, then the tool CLIs those agents call. The tool
 # CLIs have their own tab and are checked whenever they are installed.
 AGENT_CLIS = ("claude", "codex", "grok", "muse", "agy")
-TOOL_CLIS = ("twg", "gh", "ntn", "playwright-cli", "gk")
+TOOL_CLIS = tuple(TOOL_NAMES)
 CHECKS = {"claude": check_claude, "codex": check_codex, "grok": check_grok,
           "muse": check_muse, "agy": check_agy,
           "twg": check_twg, "gh": check_gh, "gk": check_gk,
@@ -562,9 +611,8 @@ def selected_tools():
 
 def installed_tools():
     """Agent CLIs whose CLI is present, using the same lookups as the checks."""
-    agy = os.path.join(HOME, ".gemini", "bin", "agy.exe" if os.name == "nt" else "agy")
     found = {name: shutil.which(name) is not None for name in ("claude", "codex", "grok", "muse")}
-    found["agy"] = os.path.isfile(agy)
+    found["agy"] = agy_cli_path(HOME) is not None
     return [name for name in AGENT_CLIS if found[name]]
 
 
@@ -617,14 +665,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(tempfile.gettempdir(), "ai-cli-version", "report.html")
 # /ping answer: version and location, so a server left from an older or moved copy of
 # this skill is not mistaken for this one (its Refresh would run that other run.py).
-PING = server_identity("ai-cli-version", VERSION, HERE)
+# Skip hashing every skill file and reading report assets in short-lived `--probe` children.
+_IS_PROBE = len(sys.argv) == 3 and sys.argv[1] == "--probe"
+PING = b"" if _IS_PROBE else server_identity("ai-cli-version", VERSION, HERE)
 # `/` is the last report itself, with Theme, Update all and Refresh added to its own header
 # next to the language switch (no iframe). Refresh shows skeleton rows under the header and
 # checks each tool with its own request, so every row fills in as soon as its tool answers.
-SERVE_CSS = "\n".join((Path(HERE) / "assets" / asset).read_text(encoding="utf-8")
-                      for asset in ("report-toolbar.css", "toolbar.css"))
-SHELL = "\n".join((Path(HERE) / "assets" / asset).read_text(encoding="utf-8")
-                  for asset in ("report-reload.js", "report.js"))
+SERVE_CSS = "" if _IS_PROBE else "\n".join(
+    (Path(HERE) / "assets" / asset).read_text(encoding="utf-8")
+    for asset in ("report-toolbar.css", "toolbar.css")
+)
+SHELL = "" if _IS_PROBE else "\n".join(
+    (Path(HERE) / "assets" / asset).read_text(encoding="utf-8")
+    for asset in ("report-reload.js", "report.js")
+)
 
 
 def serve_page(page, empty=False):
@@ -652,8 +706,8 @@ def update_plan(name, update_cmd=""):
     if name == "muse":
         return [(argv("muse", "--version"), {"MUSE_SYNC_UPDATE": "1"})]
     if name == "agy":
-        cli = os.path.join(HOME, ".gemini", "bin", "agy.exe" if os.name == "nt" else "agy")
-        return [([cli, "update"] if os.path.isfile(cli) else None, {})]
+        cli = agy_cli_path(HOME)
+        return [([cli, "update"] if cli else None, {})]
     if name == "codex":  # `codex update` and/or the daemon's updater, as the check chose
         steps = [cmd.split() for cmd in update_cmd.split(";") if cmd.strip()]
         allowed = (["codex", "update"], CODEX_DAEMON_UPDATE.split())
@@ -716,11 +770,13 @@ def run_step(args, extra, on_line):
     return run_cmd(args, UPDATE_TIMEOUT, extra_env=extra, on_line=on_line)
 
 
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def ping(base_url=SERVE_URL):
     """What answers /ping on SERVE_PORT: PING for this copy, other bytes, or None."""
     try:  # no proxy: a corporate HTTP_PROXY must not intercept 127.0.0.1
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(base_url + "ping", timeout=0.5) as reply:
+        with _NO_PROXY_OPENER.open(base_url + "ping", timeout=0.5) as reply:
             return reply.read()
     except OSError:
         return None
@@ -1229,7 +1285,7 @@ def serve():
                 return
             if path == "/row":  # one tool, under the page's longer budget
                 name = body.get("tool")
-                if name not in selected_tools():
+                if not (name in selected_agents() or (name in TOOL_CLIS and tool_argv(name))):
                     self.send_error(404)
                     return
                 lines = [line for line in check_tool(name, PAGE_TIMEOUT).splitlines()

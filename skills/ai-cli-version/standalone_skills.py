@@ -284,11 +284,8 @@ def _check_skill_versions(client, skills):
     _parallel(check, [s for s in skills if s.get("skill_path") and s.get("version")])
 
 
-def _check_folder_hashes(skills):
+def _apply_folder_hashes(targets, trees):
     """Compare recorded folder hashes even if the upstream version has stayed the same."""
-    targets = [s for s in skills if s.get("skill_path") and s.get("folder_hash")]
-    repos = sorted({s["repo"] for s in targets})
-    trees = dict(zip(repos, _parallel(lambda slug: repo_dir_shas(slug, REMOTE_TIMEOUT), repos, 6)))
     for s in targets:
         folder_rel = os.path.dirname(s["skill_path"].strip("/")).strip("/")
         remote_sha = trees.get(s["repo"], {}).get(folder_rel)
@@ -301,10 +298,22 @@ def _check_folder_hashes(skills):
 
 
 def _check_remote(skills):
-    client = GitHubRawClient(timeout=REMOTE_TIMEOUT)
-    _attach_upstream_plugins(client, skills)
-    _check_skill_versions(client, skills)
-    _check_folder_hashes(skills)
+    hash_targets = [s for s in skills if s.get("skill_path") and s.get("folder_hash")]
+    hash_repos = sorted({s["repo"] for s in hash_targets})
+    with GitHubRawClient(timeout=REMOTE_TIMEOUT) as client, ThreadPoolExecutor(max_workers=3) as pool:
+        upstream_fut = pool.submit(_attach_upstream_plugins, client, skills)
+        versions_fut = pool.submit(_check_skill_versions, client, skills)
+        trees_fut = (
+            pool.submit(
+                lambda: dict(zip(hash_repos, _parallel(lambda slug: repo_dir_shas(slug, REMOTE_TIMEOUT), hash_repos, 6)))
+            )
+            if hash_repos
+            else None
+        )
+        upstream_fut.result()
+        versions_fut.result()
+        if trees_fut is not None:
+            _apply_folder_hashes(hash_targets, trees_fut.result())
     for s in skills:
         if s["update_status"] == "unknown":
             s["update_status"] = "tracked"
