@@ -52,6 +52,19 @@ FAMILY = {"claude": r"(Opus|Sonnet|Fable|Haiku) ", "codex": r"GPT-", "grok": r"G
 UNAVAILABLE = set()
 # Documented thinking levels, independent of whether AA has measured a variant.
 GEMINI_EFFORTS = {model: values["efforts"] for model, values in GEMINI_MODELS.items()}
+_GEMINI_ELEMENT_RE = re.compile(r"^Gemini 4 (Carbon|Argon|Neon|Helium|Hydrogen)$", re.I)
+
+
+def _canon_model(model):
+    return _GEMINI_ELEMENT_RE.sub(r"Gemini \1", model or "")
+
+
+_GEMINI_ID_BY_NAME = {_canon_model(values["name"]).lower(): mid for mid, values in GEMINI_MODELS.items()}
+
+
+def _gemini_id(model):
+    key = _canon_model(model).lower()
+    return _GEMINI_ID_BY_NAME.get(key, key.replace(" ", "-"))
 
 
 def pick(rows, cli):
@@ -61,9 +74,9 @@ def pick(rows, cli):
     found = []
     for r in rows:
         model, effort = r.get("model") or "", SUFFIX.get(r.get("effort"))
-        if cli == "agy" and model.lower().replace(" ", "-") in EXCLUDED_GEMINI_PICKS:
+        if cli == "agy" and _gemini_id(model) in EXCLUDED_GEMINI_PICKS:
             continue
-        allowed = GEMINI_EFFORTS.get(model.lower().replace(" ", "-")) if cli == "agy" else None
+        allowed = GEMINI_EFFORTS.get(_gemini_id(model)) if cli == "agy" else None
         if allowed is not None and effort not in allowed:
             continue
         # No Fable for Claude picks: twice Opus's token rates, whatever the score.
@@ -134,10 +147,10 @@ def aa_rows(model):
     out = {}
     for r in rows:
         effort = SUFFIX.get(r.get("effort"))
-        allowed = GEMINI_EFFORTS.get((model or "").lower().replace(" ", "-"))
+        allowed = GEMINI_EFFORTS.get(_gemini_id(model))
         if allowed is not None and effort not in allowed:
             continue
-        if r.get("model") == model and effort and r.get("score") is not None and (r.get("cost") or 0) > 0:
+        if _canon_model(r.get("model")) == _canon_model(model) and effort and r.get("score") is not None and (r.get("cost") or 0) > 0:
             out.setdefault(effort, (float(r["score"]), float(r["cost"]), 0.0, float(r.get("speed") or 0),
                                     float(r.get("verbosity") or 0), float(r.get("latency") or 0)))
     return out

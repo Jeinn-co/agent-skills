@@ -88,9 +88,9 @@ class UsageGuidanceTests(unittest.TestCase):
         self.assertIn('Claude Code mainly Opus 5.5 / high', usage)
         self.assertIn('Codex GPT-6.2-Sol / high', usage)
         self.assertIn('Claude Code 主要用 Opus 5.5 / high', usage)
-        self.assertIn('Codex GPT-6.2-Sol / high.<br>Antigravity uses Gemini 4 Neon / medium.', usage)
-        self.assertIn('Codex 用 GPT-6.2-Sol / high。<br>Antigravity 用 Gemini 4 Neon / medium。', usage)
-        self.assertIn('Gemini 4 Neon / xhigh', usage)
+        self.assertIn('Codex GPT-6.2-Sol / high.<br>Antigravity uses Gemini Neon / medium.', usage)
+        self.assertIn('Codex 用 GPT-6.2-Sol / high。<br>Antigravity 用 Gemini Neon / medium。', usage)
+        self.assertIn('Gemini Neon / xhigh', usage)
 
     def test_qualified_claude_pick_never_uses_fable(self):
         rows = [
@@ -106,18 +106,18 @@ class UsageGuidanceTests(unittest.TestCase):
     def test_hydrogen_all_levels_and_missing_benchmarks(self):
         self.assertEqual(cursorbench.GEMINI_EFFORTS['gemini-4-hydrogen'],
                          ('low', 'medium', 'high', 'xhigh'))
-        self.assertEqual(cursorbench.name('agy', 'gemini/gemini-4-hydrogen'), 'Gemini 4 Hydrogen')
+        self.assertEqual(cursorbench.name('agy', 'gemini/gemini-4-hydrogen'), 'Gemini Hydrogen')
         # Empty and null-score source rows must never invent an AA score or a pick.
-        for rows in ([], [{'model': 'Gemini 4 Hydrogen', 'effort': 'High', 'score': None, 'cost': None}]):
+        for rows in ([], [{'model': 'Gemini Hydrogen', 'effort': 'High', 'score': None, 'cost': None}]):
             with patch.object(cursorbench, 'published', return_value=rows), \
                     patch.object(cursorbench.guidance_data, 'refresh_live', return_value=False):
-                self.assertEqual(cursorbench.aa_rows('Gemini 4 Hydrogen'), {})
+                self.assertEqual(cursorbench.aa_rows('Gemini Hydrogen'), {})
                 self.assertIsNone(cursorbench.pick(rows, 'agy'))
                 for effort in cursorbench.GEMINI_EFFORTS['gemini-4-hydrogen']:
                     output = io.StringIO()
                     with patch('sys.argv', ['cursorbench.py', f'agy=gemini-4-hydrogen:{effort}']), contextlib.redirect_stdout(output):
                         self.assertEqual(cursorbench.main(), 0)
-                    self.assertIn(f'Gemini 4 Hydrogen  {effort}  not listed', output.getvalue())
+                    self.assertIn(f'Gemini Hydrogen  {effort}  not listed', output.getvalue())
                     page = html_report.render('### GEMINI\nmodel   gemini-4-hydrogen\neffort  ' + effort + '\n' + output.getvalue())
                     self.assertIn('gemini-4-hydrogen', page)
 
@@ -128,12 +128,12 @@ class UsageGuidanceTests(unittest.TestCase):
         for effort, label in (('low', 'Low'), ('medium', 'Medium'), ('high', 'High'), ('xhigh', 'Extra High')):
             self.assertEqual(parse_model(f'Gemini 4 Hydrogen ({label})'),
                              ('gemini-4-hydrogen', effort))
-        row = {'model': 'Gemini 4 Carbon', 'effort': 'Extra High', 'score': 1, 'cost': 1}
+        row = {'model': 'Gemini Carbon', 'effort': 'Extra High', 'score': 1, 'cost': 1}
         with patch.object(cursorbench, 'published', return_value=[row]):
-            self.assertEqual(cursorbench.aa_rows('Gemini 4 Carbon'), {})
+            self.assertEqual(cursorbench.aa_rows('Gemini Carbon'), {})
             self.assertIsNone(cursorbench.pick([row], 'agy'))
         page = html_report.render('')
-        self.assertIn('Gemini 4 Neon / medium', page)
+        self.assertIn('Gemini Neon / medium', page)
 
     def test_daily_choices_and_roles_render_without_template_edits(self):
         roles = copy.deepcopy(html_report.ROLE_ASSIGNMENTS)
@@ -163,18 +163,18 @@ class UsageGuidanceTests(unittest.TestCase):
 
     def test_personal_gemini_policy_excludes_argon_but_keeps_security_carbon(self):
         # Synthetic benchmark rows: even an attractive Argon result is not a personal pick.
-        argon = {'model': 'Gemini 4 Argon', 'effort': 'High', 'score': 99, 'cost': 0.01}
-        hydrogen = {'model': 'Gemini 4 Hydrogen', 'effort': 'High', 'score': 51, 'cost': 1}
-        self.assertEqual(cursorbench.pick([argon, hydrogen], 'agy')[0], 'Gemini 4 Hydrogen High')
+        argon = {'model': 'Gemini Argon', 'effort': 'High', 'score': 99, 'cost': 0.01}
+        hydrogen = {'model': 'Gemini Hydrogen', 'effort': 'High', 'score': 51, 'cost': 1}
+        self.assertEqual(cursorbench.pick([argon, hydrogen], 'agy')[0], 'Gemini Hydrogen High')
         self.assertIsNone(cursorbench.pick([argon], 'agy'))
         by_role = {role['role']: role['models'] for role in html_report.ROLE_ASSIGNMENTS}
-        self.assertEqual(by_role['Reviewer']['gemini'], ('Gemini 4 Neon', 'high'))
-        self.assertEqual(by_role['Security']['gemini'], ('Gemini 4 Neon', 'xhigh'))
+        self.assertEqual(by_role['Reviewer']['gemini'], ('Gemini Neon', 'high'))
+        self.assertEqual(by_role['Security']['gemini'], ('Gemini Neon', 'xhigh'))
         page = html_report.render('')
         self.assertNotIn('本機選型草案', page)
         self.assertNotIn('尚未同步 Notion', page)
         workflow = page.split('<h2><span class="l-en">My usage &amp; workflow</span>', 1)[1].split('</section>', 1)[0]
-        self.assertEqual(page.count('Antigravity 選型：日常 Gemini 4 Neon / medium，安全 Gemini 4 Neon / xhigh，排除 Gemini 4 Argon。'), 1)
+        self.assertEqual(page.count('Antigravity 選型：日常 Gemini Neon / medium，安全 Gemini Neon / xhigh，排除 Gemini Argon。'), 1)
         self.assertIn('data-provider="Claude Code"', workflow)
         self.assertIn('data-provider="Codex"', workflow)
         self.assertIn('data-provider="Antigravity"', workflow)

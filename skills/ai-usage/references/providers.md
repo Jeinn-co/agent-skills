@@ -156,7 +156,7 @@ Dead ends (checked 2026-10-02):
 ### Gemini models (official guidance rechecked 2026-12-19)
 
 `cursorbench.py` maps `gemini-helium` to `Gemini Helium`, `gemini-4-hydrogen` to
-`Gemini 4 Hydrogen`, and `gemini-4-neon` to `Gemini 4 Neon` in AI Model Compare's
+`Gemini Hydrogen`, and `gemini-4-neon` to `Gemini Neon` in AI Model Compare's
 `data/aa.json`. Helium, Hydrogen and Neon accept low, medium, high (default), xhigh
 in Antigravity. Carbon and Argon accept low, medium (default), high;
 3.8 Flash accepts low, medium, high. Missing model/effort scores display `not listed`,

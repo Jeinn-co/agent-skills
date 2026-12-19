@@ -13,7 +13,7 @@
     },
     {
       "provider": "gemini",
-      "model": "Gemini 4 Neon",
+      "model": "Gemini Neon",
       "effort": "medium"
     }
   ],
@@ -31,7 +31,7 @@
           "high"
         ],
         "gemini": [
-          "Gemini 4 Neon",
+          "Gemini Neon",
           "high"
         ]
       }
@@ -49,7 +49,7 @@
           "max"
         ],
         "gemini": [
-          "Gemini 4 Neon",
+          "Gemini Neon",
           "xhigh"
         ]
       }
