@@ -101,8 +101,10 @@ def name(cli, model):
         # those map by the Claude rule (claude-opus-4.6 -> Opus 4.6).
         if m.startswith("claude-"):
             return name("claude", m.replace(".", "-"))
-        hit = re.fullmatch(r"gemini-([\d.]+)-([a-z]+)", m)
-        return hit and "Gemini %s %s" % (hit[1], hit[2].title())
+        if m in GEMINI_MODELS:
+            return GEMINI_MODELS[m]["name"]
+        hit = re.fullmatch(r"gemini-(?:([\d.]+)-)?([a-z]+)", m)
+        return hit and ("Gemini %s %s" % (hit[1], hit[2].title()) if hit[1] else "Gemini %s" % hit[2].title())
     if cli == "muse":
         # CursorBench lists no -contributor variant; the catalog gives both the same specs
         hit = re.fullmatch(r"muse-([a-z]+)-([\d.]+)(-contributor)?", m)
