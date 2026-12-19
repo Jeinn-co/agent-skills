@@ -88,8 +88,8 @@ class UsageGuidanceTests(unittest.TestCase):
         self.assertIn('Claude Code mainly Opus 5.5 / high', usage)
         self.assertIn('Codex GPT-6.2-Sol / high', usage)
         self.assertIn('Claude Code 主要用 Opus 5.5 / high', usage)
-        self.assertIn('Codex GPT-6.2-Sol / high.<br>Antigravity uses Gemini 4 Hydrogen / high.', usage)
-        self.assertIn('Codex 用 GPT-6.2-Sol / high。<br>Antigravity 用 Gemini 4 Hydrogen / high。', usage)
+        self.assertIn('Codex GPT-6.2-Sol / high.<br>Antigravity uses Gemini 4 Neon / medium.', usage)
+        self.assertIn('Codex 用 GPT-6.2-Sol / high。<br>Antigravity 用 Gemini 4 Neon / medium。', usage)
         self.assertIn('Gemini 4 Neon / xhigh', usage)
 
     def test_qualified_claude_pick_never_uses_fable(self):
@@ -174,7 +174,7 @@ class UsageGuidanceTests(unittest.TestCase):
         self.assertNotIn('本機選型草案', page)
         self.assertNotIn('尚未同步 Notion', page)
         workflow = page.split('<h2><span class="l-en">My usage &amp; workflow</span>', 1)[1].split('</section>', 1)[0]
-        self.assertEqual(page.count('Antigravity 選型：日常 Gemini 4 Hydrogen / high，安全 Gemini 4 Neon / xhigh，排除 Gemini 4 Argon。'), 1)
+        self.assertEqual(page.count('Antigravity 選型：日常 Gemini 4 Neon / medium，安全 Gemini 4 Neon / xhigh，排除 Gemini 4 Argon。'), 1)
         self.assertIn('data-provider="Claude Code"', workflow)
         self.assertIn('data-provider="Codex"', workflow)
         self.assertIn('data-provider="Antigravity"', workflow)

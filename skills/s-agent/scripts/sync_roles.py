@@ -524,7 +524,7 @@ def main(argv=None):
     parser.add_argument('--claude-daily', metavar='MODEL:EFFORT',
                         help='Notion My usage Claude daily as full model ID:effort; aligns ~/.claude/settings.json model and modelSettings.<model>.effortLevel')
     parser.add_argument('--gemini-daily', metavar='LABEL',
-                        help='Notion My usage Gemini daily as the `agy models` label, e.g. "Gemini 4 Hydrogen (High)"; aligns ~/.gemini/antigravity-cli/settings.json model')
+                        help='Notion My usage Gemini daily as the `agy models` label, e.g. "Gemini Helium (High)"; aligns ~/.gemini/antigravity-cli/settings.json model')
     parser.add_argument('--apply', action='store_true', help='write validated changes; default is preview only')
     parser.add_argument('--validate-only', action='store_true', help='validate policy and optional catalog without reading local profiles')
     args = parser.parse_args(argv)

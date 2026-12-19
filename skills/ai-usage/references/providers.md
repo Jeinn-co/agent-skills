@@ -153,11 +153,12 @@ Dead ends (checked 2026-10-02):
 3. **`--output-format json`** on a real turn — carries token counts, not the model id.
 4. **IDE conversation files** under `~/.gemini/antigravity/conversations/*.pb` — encrypted.
 
-### Gemini models (official guidance rechecked 2026-11-20)
+### Gemini models (official guidance rechecked 2026-12-19)
 
-`cursorbench.py` maps `gemini-4-hydrogen` to `Gemini 4 Hydrogen` and `gemini-4-neon`
-to `Gemini 4 Neon` in AI Model Compare's `data/aa.json`. Hydrogen and Neon accept
-low, medium, high (default), xhigh; minimal is rejected. Carbon and Argon accept low, medium (default), high;
+`cursorbench.py` maps `gemini-helium` to `Gemini Helium`, `gemini-4-hydrogen` to
+`Gemini 4 Hydrogen`, and `gemini-4-neon` to `Gemini 4 Neon` in AI Model Compare's
+`data/aa.json`. Helium, Hydrogen and Neon accept low, medium, high (default), xhigh
+in Antigravity. Carbon and Argon accept low, medium (default), high;
 3.8 Flash accepts low, medium, high. Missing model/effort scores display `not listed`,
 never another model's score. `data/gemini-models.json` publishes the known model
 metadata independently of measured rows, and `aa.json` carries that catalog too.
@@ -293,9 +294,9 @@ same records through the shared formatter. Probes run standalone without this fl
 print human-readable notes only. A legacy raw report without metadata is displayed
 statically; its timezone-free date string is never used to reconstruct an instant.
 
-Current vendor use cases: Antigravity's Orchestrator pairs a planner (Neon, Carbon or
-Argon) with Hydrogen, which implements and hands back to the planner when it hits friction. Neon sits between Carbon and Hydrogen, balancing depth and
-speed for complex coding and production workflows. Standalone Hydrogen covers everyday coding and agent execution;
+Current vendor use cases: Antigravity's Orchestrator pairs a planner (Neon or
+Carbon) with Helium (succeeding Hydrogen), which implements and hands back to the planner when it hits friction. Neon sits between Carbon and Helium, balancing depth and
+speed for complex coding and production workflows. Standalone Helium (and Hydrogen) covers everyday coding, parallel subagents and high-volume execution;
 Carbon covers difficult architecture, debugging and security audits; Argon covers
 advanced long-horizon tasks. The Hydrogen launch article describes paid Pro/Ultra
 rollout; current access follows the model eligibility table. Personal s-agent role
