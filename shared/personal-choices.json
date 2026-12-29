@@ -2,19 +2,18 @@
   "daily": [
     {
       "provider": "claude",
-      "model": "Opus 5.5",
+      "model": "Opus 5.6",
       "effort": "high"
     },
     {
       "provider": "codex",
-      "model": "GPT-6.2 Sol",
-      "label": "GPT-6.2-Sol",
+      "model": "GPT-6.3 Astra",
       "effort": "high"
     },
     {
       "provider": "gemini",
       "model": "Gemini Neon",
-      "effort": "medium"
+      "effort": "high"
     }
   ],
   "roles": {
@@ -23,11 +22,11 @@
       "description": "reviewer_description",
       "models": {
         "anth": [
-          "Opus 5.5",
+          "Opus 5.6",
           "high"
         ],
         "oai": [
-          "GPT-6.2-Sol",
+          "GPT-6.3-Astra",
           "high"
         ],
         "gemini": [
@@ -41,16 +40,16 @@
       "description": "security_description",
       "models": {
         "anth": [
-          "Opus 5.5",
+          "Opus 5.6",
           "max"
         ],
         "oai": [
-          "GPT-6-Astra",
+          "GPT-6.2-Astra",
           "max"
         ],
         "gemini": [
-          "Gemini Neon",
-          "xhigh"
+          "Gemini Carbon",
+          "high"
         ]
       }
     }
@@ -60,101 +59,165 @@
   ],
   "keyShare": {
     "tag": {
-      "en": "2026-12-07 · AI CLI quota & caching",
-      "zh": "2026-12-07 · AI CLI 額度與快取"
+      "en": "2026-12-22 to 12-28",
+      "zh": "2026-12-22 ～ 12-28"
     },
     "items": [
+      {
+        "lead": {
+          "en": "OpenAI",
+          "zh": "OpenAI"
+        },
+        "body": {
+          "en": "On Dec 23, OpenAI retired GPT-5.6 Sol in Chat and GPT-5.6 Sol and Terra in Work for eligible paid users (Codex threads route to supported replacements on the next message), and Codex CLI 0.180.0 added `--effort` to `codex exec` and `codex review`, live progress for long-running MCP tasks, and automatic approval review by default in eligible `workspace-write` sessions. On Dec 22, sound generation (effects, ambience, instrumental music, and speech) rolled out globally to paid ChatGPT plans on web and desktop in Codex and Work (higher reasoning tiers, not via API); dots began following along in meetings with everyone's permission (rolling out to eligible Business and Enterprise users in the macOS desktop app; Enterprise admins must enable it); and ChatGPT for Financial Services added Grata and LSEG I/B/E/S data, Company Screeners, email document comparison, and a new financial search index.",
+          "zh": "12/23 OpenAI 在 Chat 停用 GPT-5.6 Sol，並在 Work 停用 GPT-5.6 Sol 與 Terra（Codex 既有對話在下一則訊息會自動改用支援的替代模型）；同日 Codex CLI 0.180.0 為 `codex exec` 與 `codex review` 新增 `--effort` 旗標、顯示長時間 MCP 任務即時進度，並在符合條件的 `workspace-write` 工作階段預設改採系統自動審核核准請求。12/22 音效與配樂生成（含環境音、純音樂與語音）在網頁與桌面版的 Codex 及 Work 全球推出給付費方案（須較高推理等級，暫不提供 API）；dot 可在所有人同意下旁聽會議並轉錄（逐步開放給符合資格的 Business 與 Enterprise 使用者，限 macOS 桌面版，Enterprise 須由管理員開啟）；ChatGPT for Financial Services 新增 Grata 與 LSEG I/B/E/S 資料、公司篩選器、信件文件比對與新的財務搜尋索引。"
+        }
+      },
+      {
+        "lead": {
+          "en": "Gemini",
+          "zh": "Gemini"
+        },
+        "body": {
+          "en": "On Dec 23, Google updated its Gemini Helium announcement to expand Helium for cyber to approved Fairwind Program accounts.",
+          "zh": "12/23 Google 更新 Gemini Helium 公告，將 Helium for cyber 擴大開放給通過審核的 Fairwind Program 帳號。"
+        }
+      },
       {
         "lead": {
           "en": "Antigravity",
           "zh": "Antigravity"
         },
         "body": {
-          "en": "On Dec 6 at 06:05 Taiwan time, Antigravity announced a Gemini quota reset for all users. Users also reported intermittent cache misses in Hydrogen and Neon sessions with roughly 300K–400K tokens and rapid 5-hour quota drain.",
-          "zh": "12/06 06:05（台灣時間），Antigravity 宣布為所有使用者重置 Gemini 額度。也有使用者回報，Hydrogen／Neon 在約 30～40 萬 tokens 的對話中間歇性未命中快取，5 小時額度快速下降。"
+          "en": "On Dec 24, CLI 1.6.4 added opt-in `Terminal Title` and `Show Headless Sessions` settings in `/config`, mouse click support for `ask_question` in full-screen mode, lowered the default local subagent nesting depth from 10 to 5, and required pressing `y` (not `Enter`) to confirm plugin hooks; App 2.43.1 restored the missing Language setting under `Settings > Appearance` for returning signed-in users. On Dec 23, CLI 1.6.3 added `/diff` to remote agent sessions. On Dec 22, App 2.43.0 opened Remote Agents to all personal Google Account plans (gradual rollout) and added an enhanced file viewer, custom theme plugins (`/theme`), two-way plugin sync, and gradual Workspace Trust rollout; CLI 1.6.2 added `/rewind` to remote agent sessions and hook review before installing plugins.",
+          "zh": "12/24 CLI 1.6.4 在 `/config` 新增可自選的 `Terminal Title` 與 `Show Headless Sessions` 設定、全螢幕模式 `ask_question` 支援滑鼠點擊、將本機子代理預設巢狀深度上限由 10 降為 5，並改為須按 `y`（不再接受 `Enter`）確認外掛 hooks；App 2.43.1 修復已登入使用者在 `Settings > Appearance` 遺失語言設定的問題。12/23 CLI 1.6.3 為遠端代理工作階段加入 `/diff`。12/22 App 2.43.0 開放所有個人 Google 帳號方案使用 Remote Agents（逐步推送），並加入強化版檔案檢視器、自訂主題外掛（`/theme`）、雙向外掛同步與 Workspace Trust 逐步上線；CLI 1.6.2 為遠端代理工作階段加入 `/rewind` 與安裝外掛前的 hooks 審查。"
         }
       },
       {
         "lead": {
-          "en": "Codex",
-          "zh": "Codex"
+          "en": "Claude",
+          "zh": "Claude"
         },
         "body": {
-          "en": "A GPT-6.2 Sol report describes inconsistent cache accounting for the `instructions` field. A separate report describes rapid 5-hour quota drain during a long task. The cause of that drain remains unconfirmed.",
-          "zh": "有使用者回報 GPT-6.2 Sol 的 `instructions` 欄位快取計數不一致。另一則回報指出，長任務的 5 小時額度快速下降，原因尚未確認。"
-        }
-      },
-      {
-        "lead": {
-          "en": "Claude Code",
-          "zh": "Claude Code"
-        },
-        "body": {
-          "en": "A maintainer explained that resuming a long session after more than an hour of inactivity can cause a full cache miss. A separate Opus 5.5 report describes rapid 5-hour quota drain with no confirmed cause.",
-          "zh": "維護者說明，長對話閒置超過一小時後繼續，可能整段未命中快取。另有 Opus 5.5 使用者回報 5 小時額度快速下降，原因尚未確認。"
-        }
-      },
-      {
-        "lead": {
-          "en": "Managing long conversations",
-          "zh": "管理長對話"
-        },
-        "body": {
-          "en": "In Antigravity, use `/context` to check context size. Use `/compact` to summarize older turns in any of the three CLIs. Start a new conversation when switching to an unrelated task.",
-          "zh": "Antigravity 可用 `/context` 查看上下文大小。三個 CLI 都可用 `/compact` 摘要較早的對話。換到無關任務時另開新對話。"
+          "en": "On Dec 22, Anthropic introduced Resumable Messages (beta via the `resumption-2026-10-08` header) so responses stopped by `max_tokens`, timeouts, or `pause_turn` can continue from a resumption token, updated Claude Enterprise cost and usage reports to show ongoing mid-month costs, and shipped Claude Desktop v19.56994.1 with Claude Code marketplace plugin listing and gateway tool-call fixes.",
+          "zh": "12/22 Anthropic 推出 Resumable Messages（Beta，透過 `resumption-2026-10-08` 標頭），讓因 `max_tokens`、逾時或 `pause_turn` 中斷的回應能以續傳權杖接著生成；更新 Claude Enterprise 費用與用量報表以即時顯示月中累計花費；並發佈 Claude Desktop v19.56994.1，改善 Claude Code 外掛市集顯示並修復特定閘道下的工具呼叫問題。"
         }
       }
     ],
     "sources": [
       {
         "label": {
-          "en": "Gemini quota reset announcement",
-          "zh": "Gemini 額度重置公告"
+          "en": "OpenAI release notes",
+          "zh": "OpenAI 更新紀錄"
         },
-        "url": "https://x.com/_mohansolo/status/2129336314948681895"
+        "url": "https://openai.com/products/release-notes/"
       },
       {
         "label": {
-          "en": "Antigravity cache report",
-          "zh": "Antigravity 快取回報"
+          "en": "Codex CLI 0.180.0",
+          "zh": "Codex CLI 0.180.0"
         },
-        "url": "https://github.com/google-antigravity/antigravity-cli/issues/2306"
+        "url": "https://github.com/openai/codex/releases/tag/rust-v0.180.0"
       },
       {
         "label": {
-          "en": "Codex cache report",
-          "zh": "Codex 快取回報"
+          "en": "Introducing Gemini Helium",
+          "zh": "Gemini Helium 發佈"
         },
-        "url": "https://github.com/openai/codex/issues/62312"
+        "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/"
       },
       {
         "label": {
-          "en": "Codex quota report",
-          "zh": "Codex 額度回報"
+          "en": "Antigravity changelog",
+          "zh": "Antigravity 更新紀錄"
         },
-        "url": "https://github.com/openai/codex/issues/64133"
+        "url": "https://antigravity.google/docs/changelog/"
       },
       {
         "label": {
-          "en": "Claude Code maintainer response",
-          "zh": "Claude Code 維護者說明"
+          "en": "Antigravity CLI 1.6.4",
+          "zh": "Antigravity CLI 1.6.4"
         },
-        "url": "https://github.com/anthropics/claude-code/issues/45756"
+        "url": "https://github.com/google-antigravity/antigravity-cli/releases/tag/1.6.4"
       },
       {
         "label": {
-          "en": "Claude Code quota report",
-          "zh": "Claude Code 額度回報"
+          "en": "Claude API release notes",
+          "zh": "Claude API 更新紀錄"
         },
-        "url": "https://github.com/anthropics/claude-code/issues/112477"
+        "url": "https://platform.claude.com/docs/en/release-notes/overview"
       },
       {
         "label": {
-          "en": "Antigravity context guide",
-          "zh": "Antigravity 上下文管理指南"
+          "en": "Claude changelog",
+          "zh": "Claude 更新紀錄"
         },
-        "url": "https://antigravity.google/docs/learn/context-and-tokens"
+        "url": "https://claude.com/changelog"
       }
-    ]
+    ],
+    "signals": {
+      "items": [
+        {
+          "lead": {
+            "en": "Grok 1.6T",
+            "zh": "Grok 1.6T"
+          },
+          "body": {
+            "en": "xAI's public training-data summary gives Dec 11 as its EU market date, but we found no public way to use it yet.",
+            "zh": "xAI 的訓練資料公開文件寫 12/11 在歐盟上市，但還沒查到公開的使用入口。"
+          }
+        },
+        {
+          "lead": {
+            "en": "Gemini Cobalt",
+            "zh": "Gemini Cobalt"
+          },
+          "body": {
+            "en": "The name `gemini-4-cobalt-eap` appears in test code in Google's Android appfunctions repository.",
+            "zh": "Google 的 Android appfunctions 程式庫，測試程式碼裡出現 `gemini-4-cobalt-eap` 這個名稱。"
+          }
+        },
+        {
+          "lead": {
+            "en": "GLM-5.5",
+            "zh": "GLM-5.5"
+          },
+          "body": {
+            "en": "Reuters sources said on Nov 26 that it could slip to Q1 2027 or later. A market note says Zhipu denied a delay and pointed to December.",
+            "zh": "路透 11/26 引述知情人士，可能延到 2027 年第一季或更晚。另有市場快訊稱智譜否認延期，預計 12 月推出。"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "label": {
+            "en": "Grok 1.6T training summary",
+            "zh": "Grok 1.6T 訓練資料文件"
+          },
+          "url": "https://media.x.ai/v1/website/public-summary-of-training-content-for-grok-1.6t-aeab7182.pdf"
+        },
+        {
+          "label": {
+            "en": "Gemini Cobalt test code",
+            "zh": "Gemini Cobalt 測試程式碼"
+          },
+          "url": "https://github.com/android/appfunctions/blob/19833c58c565b9f5e59d1066d00f06eec880c4ca/agent/app/src/test/java/com/example/appfunctions/agent/data/GeminiProviderImplTest.kt"
+        },
+        {
+          "label": {
+            "en": "GLM-5.5 delay report (VOA)",
+            "zh": "GLM-5.5 延期報導（美國之音）"
+          },
+          "url": "https://www.voachinese.com/a/us-technology-restrictions-threaten-to-slow-china-s-ai-development-20261201/8230031.html/"
+        },
+        {
+          "label": {
+            "en": "GLM-5.5 denial",
+            "zh": "GLM-5.5 否認延期"
+          },
+          "url": "https://longbridge.com/en/dolphin/post/45404446"
+        }
+      ]
+    }
   }
 }

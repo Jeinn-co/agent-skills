@@ -85,12 +85,12 @@ class UsageGuidanceTests(unittest.TestCase):
     def test_my_usage_paragraph_keeps_daily_choices_separate_from_roles(self):
         page = html_report.render("")
         usage = page.split('<h2><span class="l-en">My usage &amp; workflow</span>', 1)[1].split('</section>', 1)[0]
-        self.assertIn('Claude Code mainly Opus 5.5 / high', usage)
-        self.assertIn('Codex GPT-6.2-Sol / high', usage)
-        self.assertIn('Claude Code 主要用 Opus 5.5 / high', usage)
-        self.assertIn('Codex GPT-6.2-Sol / high.<br>Antigravity uses Gemini Neon / medium.', usage)
-        self.assertIn('Codex 用 GPT-6.2-Sol / high。<br>Antigravity 用 Gemini Neon / medium。', usage)
-        self.assertIn('Gemini Neon / xhigh', usage)
+        self.assertIn('Claude Code mainly Opus 5.6 / high', usage)
+        self.assertIn('Codex GPT-6.3 Astra / high', usage)
+        self.assertIn('Claude Code 主要用 Opus 5.6 / high', usage)
+        self.assertIn('Codex GPT-6.3 Astra / high.<br>Antigravity uses Gemini Neon / high.', usage)
+        self.assertIn('Codex 用 GPT-6.3 Astra / high。<br>Antigravity 用 Gemini Neon / high。', usage)
+        self.assertIn('Gemini Carbon / high', usage)
 
     def test_qualified_claude_pick_never_uses_fable(self):
         rows = [
@@ -133,7 +133,7 @@ class UsageGuidanceTests(unittest.TestCase):
             self.assertEqual(cursorbench.aa_rows('Gemini Carbon'), {})
             self.assertIsNone(cursorbench.pick([row], 'agy'))
         page = html_report.render('')
-        self.assertIn('Gemini Neon / medium', page)
+        self.assertIn('Gemini Neon / high', page)
 
     def test_daily_choices_and_roles_render_without_template_edits(self):
         roles = copy.deepcopy(html_report.ROLE_ASSIGNMENTS)
@@ -169,12 +169,12 @@ class UsageGuidanceTests(unittest.TestCase):
         self.assertIsNone(cursorbench.pick([argon], 'agy'))
         by_role = {role['role']: role['models'] for role in html_report.ROLE_ASSIGNMENTS}
         self.assertEqual(by_role['Reviewer']['gemini'], ('Gemini Neon', 'high'))
-        self.assertEqual(by_role['Security']['gemini'], ('Gemini Neon', 'xhigh'))
+        self.assertEqual(by_role['Security']['gemini'], ('Gemini Carbon', 'high'))
         page = html_report.render('')
         self.assertNotIn('本機選型草案', page)
         self.assertNotIn('尚未同步 Notion', page)
         workflow = page.split('<h2><span class="l-en">My usage &amp; workflow</span>', 1)[1].split('</section>', 1)[0]
-        self.assertEqual(page.count('Antigravity 選型：日常 Gemini Neon / medium，安全 Gemini Neon / xhigh，排除 Gemini Argon。'), 1)
+        self.assertEqual(page.count('Antigravity 選型：日常 Gemini Neon / high，安全 Gemini Carbon / high，排除 Gemini Argon。'), 1)
         self.assertIn('data-provider="Claude Code"', workflow)
         self.assertIn('data-provider="Codex"', workflow)
         self.assertIn('data-provider="Antigravity"', workflow)
