@@ -32,6 +32,10 @@ USAGE_PAGES = {"CLAUDE": "https://claude.ai/new#settings/usage",
                "CHATGPT": "https://chatgpt.com/settings/usage?tab=overview",
                "GROK": "https://grok.com/?_s=home"}
 COMPARE = "https://jeinn-co.github.io/ai-model-compare/"
+CLAUDE_HOLIDAY_START = datetime.datetime.fromisoformat("2026-12-21T11:00:00-08:00")
+CLAUDE_HOLIDAY_END = datetime.datetime.fromisoformat("2027-01-03T16:00:00-08:00")
+CLAUDE_HOLIDAY_RESET_END = datetime.datetime.fromisoformat("2026-12-25T00:00:00-08:00")
+CLAUDE_HOLIDAY_TERMS = "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion"
 
 WINDOW = re.compile(r"^(\S+)\s+(<1|[\d.]+)% used\s*(.*?)\s*bar \S+\s*$")
 BENCH = re.compile(r"^(bench|pick)\s+(\S+)\s+(.*)$")
@@ -399,6 +403,27 @@ def _reset_summary_html(p, now, *, timezone=None):
     return '<div class="card-resets">%s</div>' % "".join(chips) if chips else ""
 
 
+def claude_holiday_html(now):
+    instant = now.astimezone(datetime.timezone.utc)
+    if not CLAUDE_HOLIDAY_START <= instant < CLAUDE_HOLIDAY_END:
+        return ""
+    timezone = report_timezone()
+    start = CLAUDE_HOLIDAY_START.astimezone(timezone).strftime("%Y/%m/%d %H:%M %z")
+    end = CLAUDE_HOLIDAY_END.astimezone(timezone).strftime("%Y/%m/%d %H:%M %z")
+    reset = ""
+    if instant < CLAUDE_HOLIDAY_RESET_END:
+        deadline = (CLAUDE_HOLIDAY_RESET_END - datetime.timedelta(minutes=1)).astimezone(timezone)
+        reset = '<div data-promotion-expires="%d">%s</div>' % (
+            int(CLAUDE_HOLIDAY_RESET_END.timestamp() * 1000),
+            bi("claude_holiday_reset", deadline=esc(deadline.strftime("%Y/%m/%d %H:%M %z"))))
+    return ('<aside class="holiday-promotion" data-promotion-expires="%d">'
+            '<strong>%s</strong><div>%s</div><div>%s</div>%s'
+            '<a href="%s" target="_blank" rel="noopener">%s</a></aside>' % (
+                int(CLAUDE_HOLIDAY_END.timestamp() * 1000), bi("claude_holiday_title"),
+                bi("claude_holiday_period", start=esc(start), end=esc(end)),
+                bi("claude_holiday_details"), reset, esc(CLAUDE_HOLIDAY_TERMS), bi("claude_holiday_terms")))
+
+
 def card(p, now, loading=False):
     """One provider's <section>; `loading` draws the skeleton instead of its numbers."""
     rows = []
@@ -481,11 +506,12 @@ def card(p, now, loading=False):
     header_tz = report_timezone() if p["id"] == "CLAUDE" and not loading else None
     resets_summary = "" if loading else _reset_summary_html(p, now, timezone=header_tz)
     light = "" if loading or not p["windows"] else _status_light_html(status_light(p, now, header_tz))
+    holiday = claude_holiday_html(now) if p["id"] == "CLAUDE" and not loading else ""
     return ('<section class="card" data-id="%s"%s><header>%s%s<h2>%s%s</h2><span class="plan">%s</span>%s%s%s</header>%s'
-            '<div class="now">%s%s</div></section>'
+            '<div class="now">%s%s</div>%s</section>'
             % (esc(p["id"]), " data-timeout" if timed_out and not loading else "",
                toggle, light, logo(PROVIDER_CLI[p["id"]]), esc(p["name"]), "…" if loading else esc(p["plan"]),
-               resets_summary, link, refresh, "".join(rows), bi('now_label'), now_line))
+               resets_summary, link, refresh, "".join(rows), bi('now_label'), now_line, holiday))
 
 
 # Row tint class per CLI; the CSS gives each the same --brand as its provider card.

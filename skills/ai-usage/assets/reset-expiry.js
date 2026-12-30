@@ -8,6 +8,9 @@ function remainingTime(left) {
 
 function updateResetExpiry() {
   const now = Date.now();
+  document.querySelectorAll('[data-promotion-expires]').forEach(note => {
+    note.hidden = now >= Number(note.dataset.promotionExpires);
+  });
   document.querySelectorAll('[data-window-reset]').forEach(row => {
     const left = Math.max(0, (Number(row.dataset.windowReset) - now) / 60000);
     const total = Number(row.dataset.windowMinutes);
