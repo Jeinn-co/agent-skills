@@ -240,10 +240,10 @@ Read top to bottom:
    and s-agent dispatch show the same values; no model or effort is hard-coded here.
    Report generation does not change CLI settings or fetch/sync Notion.
    Check [Antigravity's model availability table](https://antigravity.google/docs/models) for current plan eligibility. Paid Gemini API access is separate; the report does not verify account access.
-5. **Score 60+ (Artificial Analysis)** — a third-party benchmark for reference, not official
+5. **Engineering score 60+ (Artificial Analysis)** — a third-party benchmark for reference, not official
    guidance. One row per CLI. *Now* is the model + effort you
-   ran last; *Score 60+* is the model + effort the pick rule chooses among scores of 60 or more. Each side shows its AA
-   Intelligence Index, `$` (AA's cost per index task at API prices) and CP (index ÷ `$`).
+   ran last; *Engineering score 60+* is the model + effort the pick rule chooses among scores of 60 or more. Each side shows its AA
+   Engineering index, `$` (AA's cost per index task at API prices) and CP (index ÷ `$`).
    `*` marks a provider with nothing at 60, so its highest score is shown.
 6. **Model selection guide** — a link to [AI Model Compare](https://jeinn-co.github.io/ai-model-compare/).
 
@@ -300,8 +300,8 @@ of that CLI's newest local session, read from the session files the CLI already
 writes (`session_info.py`; no network, nothing launched). It reflects the last turn
 that was sent, so a model switched since then appears after the next message.
 
-**Score 60+ (Artificial Analysis).** Below the providers, one table row per CLI you use:
-the [Artificial Analysis](https://artificialanalysis.ai) Intelligence Index, cost per
+**Engineering score 60+ (Artificial Analysis).** Below the providers, one table row per CLI you use:
+the [Artificial Analysis](https://artificialanalysis.ai) Engineering index, cost per
 index task, speed, verbosity and latency (the five figures on AA's model page) of the
 exact model + effort that CLI ran last, plus CP (index ÷ cost per task, points per dollar
 at API prices — higher is better). One score-60+ pick per provider: across every model and

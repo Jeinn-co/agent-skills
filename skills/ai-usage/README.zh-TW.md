@@ -190,8 +190,8 @@ Muse 時也不花那一次探測呼叫 —— 並列在 `Not checked (setup): �
    s-agent 使用的同一頁 Notion（`My usage` 的 `daily` 與 `S-Agent configuration` JSON），
    報表與 s-agent 派工顯示的值一致；這裡不寫死任何模型或 effort。產生報表不會修改 CLI 設定或讀取、同步 Notion。
    各方案可用的最新模型資格請以 [Antigravity 官方模型表](https://antigravity.google/docs/models) 為準；付費 Gemini API 資格另計，報表不會驗證帳號使用資格。
-5. **分數 60 以上（Artificial Analysis）** —— 第三方 benchmark，僅供參考，不是官方建議。每個 CLI 一列。「目前」是你最後用的 model + effort；
-   「分數 60 以上」是挑選規則在 60 分以上的選項中選出的 model + effort。兩邊各有 AA 智力指數、`$`（AA 每題成本，依 API
+5. **工程分數 60 以上（Artificial Analysis）** —— 第三方 benchmark，僅供參考，不是官方建議。每個 CLI 一列。「目前」是你最後用的 model + effort；
+   「工程分數 60 以上」是挑選規則在 60 分以上的選項中選出的 model + effort。兩邊各有 AA 工程指數、`$`（AA 每題成本，依 API
    價格）與 CP（指數 ÷ `$`）。`*` 表示這家沒有任何一檔到 60，改列它的最高分。
 6. **選型參考** —— 連到 [AI Model Compare](https://jeinn-co.github.io/ai-model-compare/)。
 
@@ -234,10 +234,10 @@ CLI 沒安裝的 provider 會回報 `not installed`，其他照跑。刻意不�
 model 與 effort，讀的是 CLI 自己寫下的 session 檔（`session_info.py`；不連網、不啟動
 任何程式）。反映的是最後送出的那一輪，所以之後才切換的 model 要等下一則訊息才會出現。
 
-**分數 60 以上（Artificial Analysis）。** 各 provider 下方有一張表，每個你在用的 CLI 一列：該 CLI
-最後一次用的 model + effort 在 [Artificial Analysis](https://artificialanalysis.ai) 的智力指數、
+**工程分數 60 以上（Artificial Analysis）。** 各 provider 下方有一張表，每個你在用的 CLI 一列：該 CLI
+最後一次用的 model + effort 在 [Artificial Analysis](https://artificialanalysis.ai) 的工程指數、
 每題成本、speed、verbosity、latency（AA 模型頁那五個量值），以及 CP（指數 ÷ 每題成本，依 API
-價格每 1 美元換到的分數，越高越划算）。每家再列一個「分數 60 以上」組合：在該家 AA 上所有模型與強度中，
+價格每 1 美元換到的分數，越高越划算）。每家再列一個「工程分數 60 以上」組合：在該家 AA 上所有模型與強度中，
 指數 ≥ 60 且符合選用規則者裡 CP 最高的一檔（Claude 的挑選一律不選 Fable，不管分數多少，
 但保留其目前模型實測數據）；整家都達不到 60 時，取該家最高分。尚未公開提供的模型（`cursorbench.py`
 的 `UNAVAILABLE`，目前沒有）不會被選。AA 沒收錄的 model 顯示 `not listed`，絕不借用
