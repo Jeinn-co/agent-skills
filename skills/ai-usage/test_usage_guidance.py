@@ -174,7 +174,10 @@ class UsageGuidanceTests(unittest.TestCase):
         self.assertNotIn('本機選型草案', page)
         self.assertNotIn('尚未同步 Notion', page)
         workflow = page.split('<h2><span class="l-en">My usage &amp; workflow</span>', 1)[1].split('</section>', 1)[0]
-        self.assertEqual(page.count('Antigravity 選型：日常 Gemini Neon / high，安全 Gemini Carbon / high，排除 Gemini Argon。'), 1)
+        self.assertNotIn('Antigravity 選型：', workflow)
+        self.assertNotIn('Antigravity: daily', workflow)
+        self.assertIn('Gemini Neon / high', workflow)
+        self.assertIn('Gemini Carbon / high', workflow)
         self.assertIn('data-provider="Claude Code"', workflow)
         self.assertIn('data-provider="Codex"', workflow)
         self.assertIn('data-provider="Antigravity"', workflow)

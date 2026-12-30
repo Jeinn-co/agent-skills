@@ -19,7 +19,7 @@ I18N = ReportI18n(SKILL_DIR, "ai-usage-lang")
 
 import cursorbench
 import guidance_data
-from guidance_data import DAILY_CHOICES, EXCLUDED_GEMINI_PICKS, GEMINI_MODELS, KEY_SHARE, ROLE_ASSIGNMENTS
+from guidance_data import DAILY_CHOICES, KEY_SHARE, ROLE_ASSIGNMENTS
 
 PROVIDER_CLI = {"CLAUDE": "claude", "CHATGPT": "codex", "GROK": "grok", "MUSE": "muse",
                 "GEMINI": "agy"}
@@ -607,14 +607,10 @@ def render(raw, now=None, loading=False):
     page = page.replace("@@my_usage_choices@@", bi("my_usage_choices", **choices))
     page = page.replace("@@my_usage_tips@@", "".join(
         '<ul class="l-%s">%s</ul>' % (lang, I18N.text("my_usage_tips", lang)) for lang in ("en", "zh")))
-    security = next(role["models"]["gemini"] for role in ROLE_ASSIGNMENTS if role["role"] == "Security")
-    policy = bi("role_policy", daily=choices["gemini"], security=esc(" / ".join(security)),
-                excluded=esc(", ".join(GEMINI_MODELS[model]["name"] for model in sorted(EXCLUDED_GEMINI_PICKS))))
     share_items, share_sources = key_share_html()
     score_target = esc("%g" % cursorbench.TARGET)
     for key, value in (("time", esc(now.strftime("%m-%d %H:%M"))), ("version", esc(data["version"])),
                        ("cards", cards), ("bench", bench_rows(data, loading)), ("roles", role_rows()),
-                       ("role_policy", policy),
                        ("score_target_artificial_analysis", bi("score_target_artificial_analysis", target=score_target)),
                        ("score_target", bi("score_target", target=score_target)),
                        ("score_target_cost", bi("score_target_cost", target=score_target)),
